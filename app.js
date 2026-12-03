@@ -140,11 +140,14 @@ const unb64u = s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(
 function renderTeam() {
   $('#team').innerHTML = team.map((s, i) => {
     if (!s) return `<div class="slot empty${i === sel ? ' sel' : ''}" data-slot="${i}">+</div>`;
-    const e = shown(s), bad = issues(i).length;
-    return `<div class="slot${i === sel ? ' sel' : ''}" data-slot="${i}">
+    const e = shown(s), bad = issues(i).length, mega = megaOf(s), u = usageOf(s);
+    const tip = [SP[s.s].n, mega ? `Mega Evolves into ${mega.n}${mega.ab[0] != null ? ' (' + D.abilities[mega.ab[0]].n + ')' : ''}` : '',
+      u.u ? `${u.u}% usage` : u.src ? `Suggestions from ${u.src}` : 'No usage data', 'Drag to reorder'].filter(Boolean).join('\n');
+    return `<div class="slot${i === sel ? ' sel' : ''}" data-slot="${i}" title="${esc(tip)}">
       <div class="spr s40" style="${sprStyle(e)}"></div>
       <div class="meta"><div class="nm">${esc(SP[s.s].n)}</div>
-      <div class="sub">${s.item ? esc(IT[s.item].n) : 'No item'}</div></div>
+      <div class="sub">${s.item ? esc(IT[s.item].n) : 'No item'}</div>
+      <div class="types">${e.t.map(tb).join('')}</div></div>
       <button class="x" data-del="${i}" title="Remove">${ic('x')}</button>${bad ? `<span class="warn" title="${esc(issues(i).join('\n'))}">${ic('warn')}</span>` : ''}</div>`;
   }).join('');
 }
@@ -159,10 +162,7 @@ function renderEditor() {
   const bs = e.bs;
   const al = AL[s.nat];
   const tot = spTotal(s.sp);
-  let h = `<div class="ed-head"><div class="spr" style="${sprStyle(e)}"></div><div>
-    <h2>${esc(base.n)}</h2><div class="types">${e.t.map(tb).join('')}</div>
-    ${mega ? `<div class="fmt">Mega Evolves into ${esc(mega.n)}${mega.ab[0] != null ? ` · ${esc(D.abilities[mega.ab[0]].n)}` : ''}</div>` : ''}
-    ${u.u ? `<div class="fmt">${u.u}% usage</div>` : u.src ? `<div class="fmt">No current usage · suggestions from ${esc(u.src)}</div>` : u.um ? '' : '<div class="fmt">No usage data</div>'}</div></div>`;
+  let h = '';
   h += `<div class="ed-sec"><h3>Ability</h3><div class="chips">${abil.map(a =>
     `<button class="chip${a.id === s.ab ? ' on' : ''}" data-ab="${a.id}" title="${esc(a.d)}">${esc(a.n)}${uab[a.id] != null ? `<small>${uab[a.id]}%</small>` : ''}</button>`).join('')}</div></div>`;
   const it = s.item && IT[s.item];
@@ -463,7 +463,41 @@ async function copy(text, msg) {
 
 /* ---------- events ---------- */
 function bind() {
+  let drag = null, justDragged = false;
+  $('#team').addEventListener('pointerdown', e => {
+    const el = e.target.closest('.slot[data-slot]');
+    if (!el || e.button !== 0 || e.target.closest('[data-del]')) return;
+    drag = { from: +el.dataset.slot, x: e.clientX, y: e.clientY, on: false, el, to: null };
+  });
+  window.addEventListener('pointermove', e => {
+    if (!drag) return;
+    if (!drag.on) {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6 || !team[drag.from]) return;
+      drag.on = true; drag.el.classList.add('dragging'); document.body.classList.add('dragging-slot');
+    }
+    drag.el.style.transform = `translate(${e.clientX - drag.x}px, ${e.clientY - drag.y}px)`;
+    drag.el.style.pointerEvents = 'none';
+    const over = document.elementFromPoint(e.clientX, e.clientY);
+    const t = over && over.closest('.slot[data-slot]');
+    document.querySelectorAll('.slot.drop').forEach(x => x.classList.remove('drop'));
+    drag.to = t ? +t.dataset.slot : null;
+    if (t && drag.to !== drag.from) t.classList.add('drop');
+  });
+  window.addEventListener('pointerup', () => {
+    if (!drag) return;
+    const d = drag; drag = null;
+    document.body.classList.remove('dragging-slot');
+    if (!d.on) return;
+    justDragged = true; setTimeout(() => { justDragged = false; }, 0);
+    if (d.to != null && d.to !== d.from) {
+      const selObj = team[sel];
+      const [x] = team.splice(d.from, 1); team.splice(d.to, 0, x);
+      sel = selObj ? team.indexOf(selObj) : d.to;   // selection follows its Pokémon
+      render();
+    } else renderTeam();
+  });
   $('#team').addEventListener('click', e => {
+    if (justDragged) return;
     const d = e.target.closest('[data-del]');
     if (d) { e.stopPropagation(); team[+d.dataset.del] = null; selectSlot(+d.dataset.del); return; }
     const s = e.target.closest('[data-slot]'); if (s) selectSlot(+s.dataset.slot);

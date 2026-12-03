@@ -12,6 +12,7 @@ Live: <https://pizzacatz.github.io/pokemon-teambuilder/>
 - **Move tiles** sorted by usage first; sort by name, power, accuracy, priority or PP; group by type or category.
 - **Item tiles** with icons, sorted by that Pokémon's usage; group by category.
 - Stat Points (66 total / 32 per stat) with live stats, a one-click Stat Alignment grid, and common-spread chips.
+- Drag team slots to reorder them.
 - Import/export Showdown pastes, share links, and auto-save to localStorage.
 - Tiles fill each column top to bottom and scroll sideways in screen-sized pages: use the first / previous / next / last buttons, the mouse wheel, PageUp/PageDown, or Home/End.
 - Keyboard: just start typing to filter, press Enter for the first tile, use keys `1`–`6` for team slots, and right-click a move slot to clear it.

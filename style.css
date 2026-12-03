@@ -51,9 +51,9 @@ input, select, textarea { font: inherit; color: var(--text); background: var(--f
 .slot .warn { position: absolute; bottom: 3px; right: 6px; color: var(--danger); font-size: 12px; }
 
 /* sprites */
-.spr { width: 56px; height: 56px; flex: none; background-image: url(img/species.webp?v=8); background-repeat: no-repeat; }
+.spr { width: 56px; height: 56px; flex: none; background-image: url(img/species.webp?v=9); background-repeat: no-repeat; }
 .spr.s40 { zoom: .72; }
-.ico { width: 40px; height: 40px; flex: none; background-image: url(img/items.webp?v=8); background-repeat: no-repeat; }
+.ico { width: 40px; height: 40px; flex: none; background-image: url(img/items.webp?v=9); background-repeat: no-repeat; }
 .ico.s24 { zoom: .6; }
 
 /* layout */
@@ -226,3 +226,10 @@ button .i { display: block; }
 .sptable small { color: var(--muted); font-size: 10.5px; }
 .sptable td.up .spv { color: #ff8a65; } .sptable td.dn .spv { color: #64b5f6; }
 .sptable .pct { color: var(--accent); font-weight: 700; }
+.slot .types { display: flex; gap: 3px; margin-top: 2px; }
+.slot .types .tbadge { font-size: 9px; padding: 0 4px; }
+.slot { touch-action: none; }
+.slot.dragging { z-index: 10; opacity: .7; box-shadow: 0 8px 24px var(--shadow); cursor: grabbing; transition: none; }
+.slot.drop { border-color: var(--accent); border-style: dashed; background: var(--accent-soft); }
+body.dragging-slot, body.dragging-slot * { cursor: grabbing !important; user-select: none; }
+.editor > .ed-sec:first-child { margin-top: 0; }
