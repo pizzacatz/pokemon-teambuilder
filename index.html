@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team Builder · GeorgiaPlayEvents</title>
+<meta name="description" content="Fast, tile-based Pokémon Champions VGC team builder with Showdown export and usage-based suggestions.">
+<link rel="icon" href="img/favicon.ico">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="preload" href="data/data.json" as="fetch" crossorigin>
+<link rel="preload" href="img/species.webp" as="image">
+<link rel="preload" href="img/items.webp" as="image">
+<script>try{var t=localStorage.getItem('tb-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <img src="img/logo.png" alt="" class="logo" width="34" height="34">
+  <h1>Team Builder</h1>
+  <span class="fmt" id="fmt"></span>
+  <span class="spacer"></span>
+  <button id="btn-new" title="Start a new empty team">New team</button>
+  <button id="btn-import" title="Import a Showdown paste">Import</button>
+  <button id="btn-link" title="Copy a link to this team">Copy link</button>
+  <button id="btn-copy" class="primary" title="Copy the Showdown paste">Copy paste</button>
+  <button id="btn-theme" class="icon" title="Toggle light/dark">◐</button>
+</header>
+
+<nav class="team" id="team"></nav>
+
+<main class="main">
+  <section class="editor" id="editor"></section>
+  <section class="picker">
+    <div class="tabs" id="tabs">
+      <button data-tab="pokemon">Pokémon</button>
+      <button data-tab="moves">Moves</button>
+      <button data-tab="items">Items</button>
+      <button data-tab="paste">Paste</button>
+    </div>
+    <div class="toolbar" id="toolbar"></div>
+    <div class="grid" id="grid" tabindex="-1"></div>
+  </section>
+</main>
+
+<dialog id="dlg-import">
+  <form method="dialog">
+    <h2>Import Showdown paste</h2>
+    <textarea id="import-text" rows="16" placeholder="Paste a team here…"></textarea>
+    <div class="row"><button value="cancel">Cancel</button><button value="ok" class="primary" id="import-ok">Import</button></div>
+  </form>
+</dialog>
+<div class="toast" id="toast"></div>
+<script src="app.js" defer></script>
+</body>
+</html>
