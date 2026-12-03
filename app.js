@@ -40,6 +40,8 @@ const shown = slot => megaOf(slot) || SP[slot.s];           // entry for sprite/
 const usageOf = slot => { const m = megaOf(slot); return (m && m.um) ? m : SP[slot.s]; };
 const alignMult = (nat, i) => { const a = AL[nat]; if (!a || i === 0) return 1; return a[1] === STATS[i] ? 1.1 : a[2] === STATS[i] ? 0.9 : 1; };
 const statVal = (bs, sp, nat, i) => i === 0 ? bs[0] + 75 + sp[0] : Math.floor((bs[i] + 20 + sp[i]) * alignMult(nat, i));
+const IC = {"up": "M12 19V5M6 11l6-6 6 6", "down": "M12 5v14M18 13l-6 6-6-6", "warn": "M12 4l9 16H3zM12 10v4M12 17v.5", "chev": "M6 9l6 6 6-6", "x": "M6 6l12 12M18 6L6 18"};
+const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
 const tb = t => `<span class="tbadge t-${t}">${t}</span>`;
 const spTotal = sp => sp.reduce((a, b) => a + b, 0);
 
@@ -143,7 +145,7 @@ function renderTeam() {
       <div class="spr s40" style="${sprStyle(e)}"></div>
       <div class="meta"><div class="nm">${esc(SP[s.s].n)}</div>
       <div class="sub">${s.item ? esc(IT[s.item].n) : 'No item'}</div></div>
-      <button class="x" data-del="${i}" title="Remove">×</button>${bad ? `<span class="warn" title="${esc(issues(i).join('\n'))}">⚠</span>` : ''}</div>`;
+      <button class="x" data-del="${i}" title="Remove">${ic('x')}</button>${bad ? `<span class="warn" title="${esc(issues(i).join('\n'))}">${ic('warn')}</span>` : ''}</div>`;
   }).join('');
 }
 
@@ -183,9 +185,9 @@ function renderEditor() {
   // stat alignment: raise column + lower column; alignment name opens the full chart
   const up = al && al[1], dn = al && al[2];
   h += `<div class="ed-sec"><h3><span>Stat Alignment</span><span>click the name for the chart</span></h3><div class="alignpick">
-    <div class="acol"><div class="h">▲ Raise</div>${STATS.slice(1).map((k, i) => `<button class="up${k === up ? ' on' : ''}" data-up="${k}">${SLAB[i + 1]}</button>`).join('')}</div>
-    <div class="acol"><div class="h">▼ Lower</div>${STATS.slice(1).map((k, i) => `<button class="dn${k === dn ? ' on' : ''}" data-dn="${k}">${SLAB[i + 1]}</button>`).join('')}</div>
-    <button class="alname" data-alchart title="Open the Stat Alignment chart"><b>${esc(s.nat)}</b><small>${al && al[1] ? `+${SLAB[STATS.indexOf(al[1])]} / −${SLAB[STATS.indexOf(al[2])]}` : 'neutral'}</small><span class="fmt">Chart ▾</span></button>
+    <div class="acol"><div class="h up">${ic('up')} Raise</div>${STATS.slice(1).map((k, i) => `<button class="up${k === up ? ' on' : ''}" data-up="${k}">${SLAB[i + 1]}</button>`).join('')}</div>
+    <div class="acol"><div class="h dn">${ic('down')} Lower</div>${STATS.slice(1).map((k, i) => `<button class="dn${k === dn ? ' on' : ''}" data-dn="${k}">${SLAB[i + 1]}</button>`).join('')}</div>
+    <button class="alname" data-alchart title="Open the Stat Alignment chart"><b>${esc(s.nat)}</b><small>${al && al[1] ? `+${SLAB[STATS.indexOf(al[1])]} / −${SLAB[STATS.indexOf(al[2])]}` : 'neutral'}</small><span class="fmt">Chart ${ic('chev')}</span></button>
   </div></div>`;
   h += `<div class="ed-sec"><h3><span>Stat Points</span><span class="sptotal${tot > SP_TOTAL ? ' over' : ''}" id="sptot">${tot} / ${SP_TOTAL}</span></h3><div class="stats">${STATS.map((k, i) => {
     const cls = k === up ? ' up' : k === dn ? ' dn' : '';
@@ -199,7 +201,7 @@ function renderEditor() {
       <span class="val" data-val="${i}">${statVal(bs, s.sp, s.nat, i)}</span>`;
   }).join('')}</div></div>`;
   const iss = issues(sel);
-  if (iss.length) h += `<div class="issues">${iss.map(x => `<div>${esc(x)}</div>`).join('')}</div>`;
+  if (iss.length) h += `<div class="issues">${iss.map(x => `<div>${ic('warn')} ${esc(x)}</div>`).join('')}</div>`;
   el.innerHTML = h;
 }
 
@@ -241,9 +243,9 @@ function setAlign(kind, stat) {
 function openAlignChart() {
   const s = team[sel]; if (!s) return;
   const byPair = {}; D.aligns.forEach(([n, r, l]) => { if (r) byPair[r + l] = n; });
-  let h = `<div class="aligns"><span></span>${SLAB.slice(1).map(l => `<span class="h dn">▼ ${l}</span>`).join('')}`;
+  let h = `<div class="aligns"><span></span>${SLAB.slice(1).map(l => `<span class="h dn">${ic('down')} ${l}</span>`).join('')}`;
   STATS.slice(1).forEach((r, ri) => {
-    h += `<span class="h up" style="text-align:right;align-self:center">▲ ${SLAB[ri + 1]}</span>`;
+    h += `<span class="h up" style="text-align:right;align-self:center">${ic('up')} ${SLAB[ri + 1]}</span>`;
     STATS.slice(1).forEach(l => {
       const n = r === l ? null : byPair[r + l];
       h += n ? `<button class="${n === s.nat ? 'on' : ''}" data-nat="${n}">${n}</button>` : '<span class="diag">—</span>';
@@ -393,17 +395,17 @@ function updatePager() {
   const pages = max > 1 ? Math.ceil(max / step) + 1 : 1;
   const page = g.scrollLeft >= max - 1 ? pages : Math.min(pages, Math.round(g.scrollLeft / step) + 1);
   $('#pg-n').textContent = `${page} / ${pages}`;
-  $('#pg-prev').disabled = g.scrollLeft <= 0;
-  $('#pg-next').disabled = g.scrollLeft >= max - 1;
+  $('#pg-first').disabled = $('#pg-prev').disabled = g.scrollLeft <= 0;
+  $('#pg-last').disabled = $('#pg-next').disabled = g.scrollLeft >= max - 1;
 }
-function flip(dir) { const g = $('#grid'); g.scrollLeft = Math.round(g.scrollLeft / pageStep() + dir) * pageStep(); }
+function flip(dir) { const g = $('#grid'); g.scrollLeft = Math.round(g.scrollLeft / pageStep() + dir) * pageStep(); updatePager(); }
 
 function renderPicker() { renderToolbar(); renderGrid(); }
 function render() { renderTeam(); renderEditor(); renderPicker(); save(); }
-const keepScroll = fn => { const g = $('#grid'), t = g.scrollTop, l = g.scrollLeft; g.style.scrollBehavior = 'auto'; fn(); g.scrollTop = t; g.scrollLeft = l; g.style.scrollBehavior = ''; updatePager(); };
+const keepScroll = fn => { const g = $('#grid'), t = g.scrollTop, l = g.scrollLeft; fn(); g.scrollTop = t; g.scrollLeft = l; updatePager(); };
 
 /* ---------- actions ---------- */
-function resetScroll() { const g = $('#grid'); g.style.scrollBehavior = 'auto'; g.scrollTop = 0; g.scrollLeft = 0; g.style.scrollBehavior = ''; }
+function resetScroll() { const g = $('#grid'); g.scrollTop = 0; g.scrollLeft = 0; }
 function setTab(t) { tab = t; resetScroll(); renderEditor(); renderPicker(); }
 function selectSlot(i) {
   sel = i; moveTarget = Math.max(0, team[i] ? team[i].moves.findIndex(m => !m) : 0);
@@ -521,16 +523,20 @@ function bind() {
   const g = $('#grid');
   g.addEventListener('wheel', e => {
     if (!g.classList.contains('h') || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-    e.preventDefault(); g.style.scrollBehavior = 'auto'; g.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 40 : 1); g.style.scrollBehavior = '';
+    e.preventDefault(); g.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 40 : 1);
   }, { passive: false });
   g.addEventListener('scroll', () => requestAnimationFrame(updatePager), { passive: true });
   $('#pg-prev').onclick = () => flip(-1);
   $('#pg-next').onclick = () => flip(1);
+  $('#pg-first').onclick = () => { g.scrollLeft = 0; updatePager(); };
+  $('#pg-last').onclick = () => { g.scrollLeft = g.scrollWidth; updatePager(); };
   let rz; window.addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(layoutRows); });
   document.addEventListener('keydown', e => {
     if (e.target.matches('textarea, select') || $('dialog[open]') || tab === 'paste') return;
     if (e.key === 'PageDown') { e.preventDefault(); flip(1); }
     else if (e.key === 'PageUp') { e.preventDefault(); flip(-1); }
+    else if (e.key === 'Home' && !e.target.matches('input')) { e.preventDefault(); g.scrollLeft = 0; updatePager(); }
+    else if (e.key === 'End' && !e.target.matches('input')) { e.preventDefault(); g.scrollLeft = g.scrollWidth; updatePager(); }
   });
   $('#align-chart').addEventListener('click', e => {
     const b = e.target.closest('[data-nat]'); if (!b || !team[sel]) return;

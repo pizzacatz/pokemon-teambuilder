@@ -115,7 +115,7 @@ input, select, textarea { font: inherit; color: var(--text); background: var(--f
 .spreads .chip { font-size: 12px; font-variant-numeric: tabular-nums; }
 .empty-ed { color: var(--muted); padding: 30px 10px; text-align: center; }
 .issues { margin-top: 10px; background: var(--warn-bg); color: var(--warn-text); border-radius: 8px; padding: 6px 10px; font-size: 13px; }
-.issues div::before { content: "⚠ "; }
+.issues .i { vertical-align: -2px; }
 
 /* picker */
 .tabs { display: flex; gap: 2px; padding: 8px 8px 0; border-bottom: 1px solid var(--border); }
@@ -136,7 +136,7 @@ input, select, textarea { font: inherit; color: var(--text); background: var(--f
 .grp { margin-bottom: 10px; }
 .grp > h4 { margin: 2px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 /* sideways paging: tiles fill each column top-to-bottom, columns run left-to-right */
-.grid.h { overflow-x: auto; overflow-y: hidden; display: flex; gap: 18px; align-items: flex-start; scroll-behavior: smooth; }
+.grid.h { overflow-x: auto; overflow-y: hidden; display: flex; gap: 18px; align-items: flex-start; }
 .grid.h .grp { flex: none; margin: 0; }
 .tiles { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows, 6), auto); gap: 6px; }
 .tiles.pk { grid-auto-columns: 92px; }
@@ -197,3 +197,14 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8p
   .picker { height: 80vh; }
   .top button:not(.primary):not(.icon) { padding: 5px 8px; font-size: 13px; }
 }
+
+/* line icons */
+.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; flex: none; }
+button .i { display: block; }
+.pager button { display: inline-flex; align-items: center; padding: 4px 8px !important; }
+.acol .h .i, .aligns .h .i { width: 12px; height: 12px; display: inline; vertical-align: -1px; }
+.alname .fmt .i { width: 12px; height: 12px; display: inline; vertical-align: -2px; }
+.slot .x .i { width: 13px; height: 13px; }
+.slot .warn .i { width: 14px; height: 14px; }
+#btn-theme .i path { fill: none; }
+#btn-theme .i path:first-child { fill: currentColor; }
