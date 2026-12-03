@@ -116,10 +116,12 @@ input, select, textarea { font: inherit; color: var(--text); background: var(--f
 .grid { flex: 1; overflow: auto; padding: 8px; align-content: start; outline: none; }
 .grp { margin-bottom: 10px; }
 .grp > h4 { margin: 2px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-.tiles { display: grid; gap: 6px; }
-.tiles.pk { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
-.tiles.mv { grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); }
-.tiles.it { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+/* column flow: tiles read top-to-bottom, then the next column */
+.tiles { column-gap: 6px; }
+.tiles > .tile { break-inside: avoid; margin-bottom: 6px; }
+.tiles.pk { column-width: 92px; }
+.tiles.mv { column-width: 215px; }
+.tiles.it { column-width: 160px; }
 .tile { position: relative; background: var(--panel-2); border: 1px solid transparent; border-radius: 9px; cursor: pointer; user-select: none; }
 .tile:hover { border-color: var(--accent); }
 .tile.on { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent) inset; }
