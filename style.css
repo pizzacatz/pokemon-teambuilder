@@ -51,9 +51,9 @@ input, select, textarea { font: inherit; color: var(--text); background: var(--f
 .slot .warn { position: absolute; bottom: 3px; right: 6px; color: var(--danger); font-size: 12px; }
 
 /* sprites */
-.spr { width: 56px; height: 56px; flex: none; background-image: url(img/species.webp?v=7); background-repeat: no-repeat; }
+.spr { width: 56px; height: 56px; flex: none; background-image: url(img/species.webp?v=8); background-repeat: no-repeat; }
 .spr.s40 { zoom: .72; }
-.ico { width: 40px; height: 40px; flex: none; background-image: url(img/items.webp?v=7); background-repeat: no-repeat; }
+.ico { width: 40px; height: 40px; flex: none; background-image: url(img/items.webp?v=8); background-repeat: no-repeat; }
 .ico.s24 { zoom: .6; }
 
 /* layout */
@@ -209,3 +209,20 @@ button .i { display: block; }
 #btn-theme .i path { fill: none; }
 #btn-theme .i path:first-child { fill: currentColor; }
 .ver { color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px; }
+.spreadbtn { display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: left; font-variant-numeric: tabular-nums; }
+.spreadbtn b { color: var(--accent); margin-right: 4px; }
+.spreadbtn .fmt .i { width: 12px; height: 12px; display: inline; vertical-align: -2px; }
+#dlg-spreads { width: min(640px, 96vw); }
+.sptable { width: 100%; border-collapse: separate; border-spacing: 0 3px; font-variant-numeric: tabular-nums; }
+.sptable th { font-size: 11px; color: var(--muted); font-weight: 600; text-align: center; padding: 0 4px; }
+.sptable th:first-child { text-align: left; }
+.sptable td { background: var(--panel-2); padding: 6px 4px; text-align: center; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.sptable td:first-child { text-align: left; padding-left: 10px; border-left: 1px solid var(--border); border-radius: 8px 0 0 8px; }
+.sptable td:last-child { border-right: 1px solid var(--border); border-radius: 0 8px 8px 0; padding-right: 10px; }
+.sptable tr { cursor: pointer; }
+.sptable tr:hover td { background: var(--hover); border-color: var(--accent); }
+.sptable tr.on td { background: var(--accent-soft); border-color: var(--accent); }
+.sptable .spv { display: block; font-weight: 700; font-size: 14px; }
+.sptable small { color: var(--muted); font-size: 10.5px; }
+.sptable td.up .spv { color: #ff8a65; } .sptable td.dn .spv { color: #64b5f6; }
+.sptable .pct { color: var(--accent); font-weight: 700; }

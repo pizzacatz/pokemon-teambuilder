@@ -175,12 +175,11 @@ function renderEditor() {
       ? `<span class="mn">${esc(mv.n)}</span><span class="ms">${CATN[mv.c]} · ${mv.bp > 0 ? mv.bp + ' BP' : mv.bp < 0 ? 'var. BP' : '—'}${mv.pr ? ` · ${mv.pr > 0 ? '+' : ''}${mv.pr} prio` : ''}</span>`
       : `Move ${i + 1}`}</button>`;
   }).join('')}</div></div>`;
-  if (u.us && u.us.length) {
-    h += `<div class="ed-sec spreads"><h3>Common spreads</h3><div class="chips">${u.us.slice(0, 6).map(([str, p]) => {
-      const { nat, sp } = parseSpread(str);
-      const on = nat === s.nat && sp.every((v, i) => v === s.sp[i]);
-      return `<button class="chip${on ? ' on' : ''}" data-spread="${esc(str)}">${esc(nat)} ${sp.join('/')}<small>${p}%</small></button>`;
-    }).join('')}</div></div>`;
+  if (u.us && u.us.length) {   // current spread summary; click opens the full list
+    const cur = u.us.find(([str]) => { const p = parseSpread(str); return p.nat === s.nat && p.sp.every((v, i) => v === s.sp[i]); });
+    h += `<div class="ed-sec"><h3><span>Common spreads</span><span>${u.us.length} from usage</span></h3>
+      <button class="spreadbtn" data-spreads><span>${cur ? `<b>${esc(parseSpread(cur[0]).nat)}</b> ${parseSpread(cur[0]).sp.join(' / ')}` : '<b>Custom</b> spread'}</span>
+      <span class="fmt">${cur ? cur[1] + '% · ' : ''}Choose ${ic('chev')}</span></button></div>`;
   }
   // stat alignment: raise column + lower column; alignment name opens the full chart
   const up = al && al[1], dn = al && al[2];
@@ -239,6 +238,21 @@ function setAlign(kind, stat) {
     }
   }
   s.nat = natFor(up, dn);
+}
+function openSpreads() {
+  const s = team[sel]; if (!s) return;
+  const u = usageOf(s), bs = shown(s).bs;
+  let h = `<table class="sptable"><thead><tr><th>Alignment</th>${SLAB.map(l => `<th>${l}</th>`).join('')}<th>Use</th></tr></thead><tbody>`;
+  for (const [str, p] of u.us || []) {
+    const { nat, sp } = parseSpread(str), al = AL[nat];
+    const on = nat === s.nat && sp.every((v, i) => v === s.sp[i]);
+    h += `<tr class="${on ? 'on' : ''}" data-spread="${esc(str)}"><td><b>${esc(nat)}</b></td>${sp.map((v, i) => {
+      const cls = al && al[1] === STATS[i] ? 'up' : al && al[2] === STATS[i] ? 'dn' : '';
+      return `<td class="${cls}"><span class="spv">${v || '·'}</span><small>${statVal(bs, sp, nat, i)}</small></td>`;
+    }).join('')}<td class="pct">${p}%</td></tr>`;
+  }
+  $('#spread-list').innerHTML = h + '</tbody></table>';
+  $('#dlg-spreads').showModal();
 }
 function openAlignChart() {
   const s = team[sel]; if (!s) return;
@@ -461,7 +475,7 @@ function bind() {
     if (t.dataset.ab) { s.ab = t.dataset.ab; render(); }
     else if (t.dataset.open) setTab(t.dataset.open);
     else if (t.dataset.mslot != null) { moveTarget = +t.dataset.mslot; if (tab !== 'moves') setTab('moves'); else renderEditor(); }
-    else if (t.dataset.spread) { const p = parseSpread(t.dataset.spread); if (AL[p.nat]) s.nat = p.nat; s.sp = p.sp; render(); }
+    else if (t.dataset.spreads != null) openSpreads();
     else if (t.dataset.up) { setAlign('up', t.dataset.up); render(); }
     else if (t.dataset.dn) { setAlign('dn', t.dataset.dn); render(); }
     else if (t.dataset.alchart != null) openAlignChart();
@@ -538,6 +552,11 @@ function bind() {
     else if (e.key === 'PageUp') { e.preventDefault(); flip(-1); }
     else if (e.key === 'Home' && !e.target.matches('input')) { e.preventDefault(); g.scrollLeft = 0; updatePager(); }
     else if (e.key === 'End' && !e.target.matches('input')) { e.preventDefault(); g.scrollLeft = g.scrollWidth; updatePager(); }
+  });
+  $('#spread-list').addEventListener('click', e => {
+    const r = e.target.closest('[data-spread]'); if (!r || !team[sel]) return;
+    const p = parseSpread(r.dataset.spread); if (AL[p.nat]) team[sel].nat = p.nat; team[sel].sp = p.sp;
+    $('#dlg-spreads').close(); render();
   });
   $('#align-chart').addEventListener('click', e => {
     const b = e.target.closest('[data-nat]'); if (!b || !team[sel]) return;
