@@ -51,13 +51,13 @@ input, select, textarea { font: inherit; color: var(--text); background: var(--f
 .slot .warn { position: absolute; bottom: 3px; right: 6px; color: var(--danger); font-size: 12px; }
 
 /* sprites */
-.spr { width: 56px; height: 56px; flex: none; background-image: url(img/species.webp); background-repeat: no-repeat; }
+.spr { width: 56px; height: 56px; flex: none; background-image: url(img/species.webp?v=7); background-repeat: no-repeat; }
 .spr.s40 { zoom: .72; }
-.ico { width: 40px; height: 40px; flex: none; background-image: url(img/items.webp); background-repeat: no-repeat; }
+.ico { width: 40px; height: 40px; flex: none; background-image: url(img/items.webp?v=7); background-repeat: no-repeat; }
 .ico.s24 { zoom: .6; }
 
 /* layout */
-.main { flex: 1; display: grid; grid-template-columns: minmax(380px, 470px) 1fr; gap: 10px; padding: 0 14px 10px; min-height: 0; }
+.main { flex: 1; display: grid; grid-template-columns: minmax(380px, 470px) 1fr; grid-template-rows: minmax(0, 1fr); gap: 10px; padding: 0 14px 10px; min-height: 0; }
 .editor, .picker { background: var(--panel-bg); border: 1px solid var(--border); border-radius: 12px; min-height: 0; }
 .editor { overflow: auto; padding: 10px 12px; }
 .picker { display: flex; flex-direction: column; overflow: hidden; }
@@ -193,7 +193,7 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8p
 @media (max-width: 900px) {
   body { overflow: auto; height: auto; }
   .team { grid-template-columns: repeat(3, 1fr); }
-  .main { grid-template-columns: 1fr; }
+  .main { grid-template-columns: 1fr; grid-template-rows: none; }
   .picker { height: 80vh; }
   .top button:not(.primary):not(.icon) { padding: 5px 8px; font-size: 13px; }
 }
@@ -208,3 +208,4 @@ button .i { display: block; }
 .slot .warn .i { width: 14px; height: 14px; }
 #btn-theme .i path { fill: none; }
 #btn-theme .i path:first-child { fill: currentColor; }
+.ver { color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px; }

@@ -530,7 +530,8 @@ function bind() {
   $('#pg-next').onclick = () => flip(1);
   $('#pg-first').onclick = () => { g.scrollLeft = 0; updatePager(); };
   $('#pg-last').onclick = () => { g.scrollLeft = g.scrollWidth; updatePager(); };
-  let rz; window.addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(layoutRows); });
+  // re-fit rows whenever the tile area changes size (window resize, zoom, toolbar wrapping)
+  let rz; new ResizeObserver(() => { cancelAnimationFrame(rz); rz = requestAnimationFrame(layoutRows); }).observe(g);
   document.addEventListener('keydown', e => {
     if (e.target.matches('textarea, select') || $('dialog[open]') || tab === 'paste') return;
     if (e.key === 'PageDown') { e.preventDefault(); flip(1); }
@@ -560,7 +561,7 @@ function bind() {
 }
 
 /* ---------- boot ---------- */
-fetch('data/data.json').then(r => r.json()).then(d => {
+fetch('data/data.json?v=' + (document.documentElement.dataset.ver || '')).then(r => r.json()).then(d => {
   D = d;
   D.species.forEach((s, i) => { s.i = i; SP[s.id] = s; });
   D.moves.forEach((m, i) => { m.i = i; MV[m.id] = m; });
