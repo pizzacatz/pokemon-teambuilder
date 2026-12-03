@@ -37,7 +37,7 @@ const megaOf = slot => {
   return D.species.find(s => s.base === slot.s && s.stone === it.i) || null;
 };
 const shown = slot => megaOf(slot) || SP[slot.s];           // entry for sprite/types/stats
-const usageOf = slot => { const m = megaOf(slot); return (m && m.u) ? m : SP[slot.s]; };
+const usageOf = slot => { const m = megaOf(slot); return (m && m.um) ? m : SP[slot.s]; };
 const alignMult = (nat, i) => { const a = AL[nat]; if (!a || i === 0) return 1; return a[1] === STATS[i] ? 1.1 : a[2] === STATS[i] ? 0.9 : 1; };
 const statVal = (bs, sp, nat, i) => i === 0 ? bs[0] + 75 + sp[0] : Math.floor((bs[i] + 20 + sp[i]) * alignMult(nat, i));
 const tb = t => `<span class="tbadge t-${t}">${t}</span>`;
@@ -51,19 +51,19 @@ function parseSpread(str) {
 function newSlot(entry) {
   const base = entry.base ? SP[entry.base] : entry;
   const slot = { s: base.id, item: null, ab: null, sp: [0, 0, 0, 0, 0, 0], nat: 'Serious', moves: [null, null, null, null] };
-  const u = entry.u ? entry : base;
+  const u = entry.um ? entry : base;
   const abil = base.ab.map(i => D.abilities[i].id);
   slot.ab = (u.ua || []).map(([i]) => D.abilities[i].id).find(a => abil.includes(a)) || abil[0] || null;
   if (entry.base) slot.item = D.items[entry.stone].id;
   else {
     const held = new Set(team.filter((t, i) => t && i !== sel).map(t => t.item));
-    const first = (u.ui || []).map(([i]) => D.items[i]).find(it => !held.has(it.id) && (it.cat !== 'Mega Stone' || stoneFits(it, base.id)));
+    // top item not in Champions -> leave blank; otherwise the most-used item nobody else holds
+    const first = u.di === -1 ? null : (u.ui || []).map(([i]) => D.items[i]).find(it => !held.has(it.id) && (it.cat !== 'Mega Stone' || stoneFits(it, base.id)));
     slot.item = first ? first.id : null;
   }
   if (u.us && u.us.length) { const p = parseSpread(u.us[0][0]); if (AL[p.nat]) slot.nat = p.nat; slot.sp = p.sp; }
-  const ls = new Set(base.ls);
-  const top = (u.um || []).filter(([m]) => ls.has(m)).slice(0, 4).map(([m]) => D.moves[m].id);
-  top.forEach((m, i) => slot.moves[i] = m);
+  // top-4 moves as used; ones not available in Champions stay blank (-1)
+  (u.dm || []).forEach((m, i) => { slot.moves[i] = m >= 0 ? D.moves[m].id : null; });
   return slot;
 }
 const stoneFits = (it, baseId) => D.species.some(s => s.base === baseId && s.stone === it.i);
@@ -160,7 +160,7 @@ function renderEditor() {
   let h = `<div class="ed-head"><div class="spr" style="${sprStyle(e)}"></div><div>
     <h2>${esc(base.n)}</h2><div class="types">${e.t.map(tb).join('')}</div>
     ${mega ? `<div class="fmt">Mega Evolves into ${esc(mega.n)}${mega.ab[0] != null ? ` · ${esc(D.abilities[mega.ab[0]].n)}` : ''}</div>` : ''}
-    ${u.u ? `<div class="fmt">${u.u}% usage</div>` : ''}</div></div>`;
+    ${u.u ? `<div class="fmt">${u.u}% usage</div>` : u.src ? `<div class="fmt">No current usage · suggestions from ${esc(u.src)}</div>` : u.um ? '' : '<div class="fmt">No usage data</div>'}</div></div>`;
   h += `<div class="ed-sec"><h3>Ability</h3><div class="chips">${abil.map(a =>
     `<button class="chip${a.id === s.ab ? ' on' : ''}" data-ab="${a.id}" title="${esc(a.d)}">${esc(a.n)}${uab[a.id] != null ? `<small>${uab[a.id]}%</small>` : ''}</button>`).join('')}</div></div>`;
   const it = s.item && IT[s.item];

@@ -24,6 +24,9 @@ No framework and no build step on the client: plain HTML/CSS/JS, one JSON file, 
 
 - the local [champions_logic](https://github.com/pizzacatz/champions_logic) SQLite DB (M-D legality, learnsets, stats) and its sprites
 - Smogon usage stats (`gen9championsvgc2026regmd`, falling back to `regmc` until M-D stats are published)
+- For Pokémon with no current usage: older Champions regulations / all-ratings ladders, then Scarlet/Violet VGC
+  (Reg F, I, G; EVs converted to SP as `(EV+4)//8`, capped at 32 each / 66 total). If one of the top-4 moves or the top item
+  isn't available in Champions, that slot is left blank instead of being replaced.
 
 ```sh
 python3 scripts/build_data.py

@@ -39,19 +39,55 @@ def fetch(url: str, dest: Path) -> Path | None:
         return None
 
 
-def load_stats(month: str | None) -> tuple[dict, str]:
-    """Return (usage json, label). Prefers Reg M-D, falls back to M-C."""
+CHAMPIONS = ["gen9championsvgc2026regmd", "gen9championsvgc2026regmc", "gen9championsvgc2026regmb", "gen9championsvgc2026regma"]
+# Scarlet/Violet VGC fallbacks for Pokémon new to Champions (EV spreads converted to SP)
+SV = [("gen9vgc2026regf", "SV Reg F"), ("gen9vgc2026regi", "SV Reg I"), ("gen9vgc2024regg", "SV Reg G")]
+
+
+def stat_sources(month: str | None) -> list[tuple[str, str, int, str, bool]]:
+    """Ordered (month, format, cutoff, label, is_sv): primary first, then fallbacks."""
     CACHE.mkdir(exist_ok=True)
     idx = urllib.request.urlopen("https://www.smogon.com/stats/", timeout=60).read().decode()
     months = sorted(set(re.findall(r'href="(\d{4}-\d{2})/"', idx)))
     if month:
         months = [m for m in months if m <= month]
-    for fmt in ("gen9championsvgc2026regmd", "gen9championsvgc2026regmc"):
-        for m in reversed(months[-3:]):
-            p = fetch(f"https://www.smogon.com/stats/{m}/chaos/{fmt}-1500.json", CACHE / f"{m}-{fmt}-1500.json")
-            if p:
-                return json.loads(p.read_text()), f"{fmt} {m} (1500+)"
-    raise SystemExit("no usage stats found")
+    months = months[-10:]
+    listing = {}
+    for m in months:
+        f = CACHE / f"{m}-chaos-index.html"
+        if not f.exists() or m == months[-1]:
+            f.write_text(urllib.request.urlopen(f"https://www.smogon.com/stats/{m}/chaos/", timeout=60).read().decode())
+        listing[m] = f.read_text()
+    latest = lambda fmt: next((m for m in reversed(months) if f'"{fmt}-0.json"' in listing[m]), None)
+    out = []
+    for fmt in CHAMPIONS:
+        m = latest(fmt)
+        if m:
+            reg = fmt[-2:].upper()
+            out += [(m, fmt, 1500, f"Reg {reg[0]}-{reg[1]} {m} (1500+)", False), (m, fmt, 0, f"Reg {reg[0]}-{reg[1]} {m}", False)]
+    for fmt, label in SV:
+        m = latest(fmt)
+        if m:
+            out.append((m, fmt, 0, f"{label} {m}", True))
+    if not out:
+        raise SystemExit("no usage stats found")
+    return out
+
+
+def load_source(m: str, fmt: str, cutoff: int) -> dict:
+    p = fetch(f"https://www.smogon.com/stats/{m}/chaos/{fmt}-{cutoff}.json", CACHE / f"{m}-{fmt}-{cutoff}.json")
+    return json.loads(p.read_text()) if p else {"data": {}, "info": {}}
+
+
+def sv_spread(key: str) -> str:
+    """'Modest:252/0/4/252/0/0' (EVs) -> 'Modest:32/0/1/32/0/0' (Champions SP, <=32 each, <=66 total)."""
+    nat, nums = key.split(":")
+    if nat in ("Hardy", "Docile", "Bashful", "Quirky"):
+        nat = "Serious"
+    sp = [min(32, (int(v) + 4) // 8) for v in nums.split("/")]
+    while sum(sp) > 66:
+        sp[sp.index(max(sp))] -= 1
+    return f"{nat}:{'/'.join(map(str, sp))}"
 
 
 def main() -> None:
@@ -153,7 +189,9 @@ def main() -> None:
     species.sort(key=lambda s: s["n"])
 
     # ---- usage
-    stats, label = load_stats(a.stats_month)
+    sources = stat_sources(a.stats_month)
+    stats = load_source(*sources[0][:3])
+    label = sources[0][3]
     data = stats["data"]
     move_by_id = {m["id"]: i for i, m in enumerate(moves)}
     item_by_id = {it["id"]: i for i, it in enumerate(items)}
@@ -173,22 +211,63 @@ def main() -> None:
                 break
         return out
 
-    for name, v in data.items():
-        i = sp_by_id.get(toid(name))
-        if i is None:
-            continue
-        s = species[i]
+    def apply(s: dict, v: dict, sv: bool) -> None:
         cnt = sum(v["Abilities"].values()) or 1
-        s["u"] = round(100 * v["usage"], 2)
+        # default build: the top-4 moves / top item as used; anything not legal in Champions
+        # (or not in this Pokémon's Champions learnset) becomes -1 = left blank
+        ls = set(s.get("ls") or species[sp_by_id[s["base"]]]["ls"])
+        top_moves = [k for k, _ in sorted(v["Moves"].items(), key=lambda kv: -kv[1]) if k][:4]
+        s["dm"] = [move_by_id[k] if k in move_by_id and move_by_id[k] in ls else -1 for k in top_moves]
+        top_items = [k for k, _ in sorted(v["Items"].items(), key=lambda kv: -kv[1]) if k and k != "nothing"]
+        if top_items and top_items[0] not in item_by_id:
+            s["di"] = -1
         s["um"] = [[m, round(100 * c / cnt, 1)] for m, c in
                    sorted(((move_by_id[k], c) for k, c in v["Moves"].items() if k in move_by_id), key=lambda x: -x[1])
                    if 100 * c / cnt >= 0.2]
         s["ui"] = pct(v["Items"], item_by_id, 40)
         s["ua"] = pct(v["Abilities"], ab_by_id, 5)
-        tot = sum(v["Spreads"].values()) or 1
-        s["us"] = [[k, round(100 * c / tot, 1)] for k, c in sorted(v["Spreads"].items(), key=lambda kv: -kv[1])[:10]]
+        spreads = {}
+        for k, c in v["Spreads"].items():
+            k = sv_spread(k) if sv else k
+            spreads[k] = spreads.get(k, 0) + c
+        tot = sum(spreads.values()) or 1
+        s["us"] = [[k, round(100 * c / tot, 1)] for k, c in sorted(spreads.items(), key=lambda kv: -kv[1])[:10]]
         s["tm"] = [[sp_by_id[toid(k)], round(100 * c / cnt, 1)] for k, c in
-                   sorted(v["Teammates"].items(), key=lambda kv: -kv[1]) if toid(k) in sp_by_id][:12]
+                   sorted(v.get("Teammates", {}).items(), key=lambda kv: -kv[1]) if toid(k) in sp_by_id][:12]
+
+    for name, v in data.items():
+        i = sp_by_id.get(toid(name))
+        if i is None:
+            continue
+        species[i]["u"] = round(100 * v["usage"], 2)
+        apply(species[i], v, False)
+
+    # fallbacks: older regulations / all ratings / Scarlet-Violet, for Pokémon with no data in the primary source
+    def lookup(d: dict, s: dict):
+        by_id = {toid(k): k for k in d}
+        if s["id"] in by_id:
+            return d[by_id[s["id"]]]
+        if not s.get("base"):  # cosmetic forms (Tatsugiri-Droopy -> Tatsugiri)
+            for o in species:
+                if o["dex"] == s["dex"] and not o.get("base") and o["id"] in by_id:
+                    return d[by_id[o["id"]]]
+        return None
+
+    loaded = {}
+    for min_raw in (20, 1):
+        for m, fmt, cutoff, lab, sv in sources[1:]:
+            todo = [s for s in species if "um" not in s and not s.get("base")]
+            if not todo:
+                break
+            d = loaded.setdefault((m, fmt, cutoff), load_source(m, fmt, cutoff)["data"])
+            for s in todo:
+                v = lookup(d, s)
+                if v and v.get("Raw count", 0) >= min_raw and v["Moves"]:
+                    apply(s, v, sv)
+                    s["src"] = lab
+    nodata = [s["n"] for s in species if "um" not in s and not s.get("base")]
+    print("fallback:", {s["n"]: s["src"] for s in species if s.get("src")})
+    print("still no data:", nodata)
 
     # global item usage for sorting the item grid when species has no data
     gi = {}
