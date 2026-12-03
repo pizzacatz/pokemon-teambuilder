@@ -180,24 +180,24 @@ function renderEditor() {
       return `<button class="chip${on ? ' on' : ''}" data-spread="${esc(str)}">${esc(nat)} ${sp.join('/')}<small>${p}%</small></button>`;
     }).join('')}</div></div>`;
   }
+  // stat alignment: raise column + lower column; alignment name opens the full chart
+  const up = al && al[1], dn = al && al[2];
+  h += `<div class="ed-sec"><h3><span>Stat Alignment</span><span>click the name for the chart</span></h3><div class="alignpick">
+    <div class="acol"><div class="h">▲ Raise</div>${STATS.slice(1).map((k, i) => `<button class="up${k === up ? ' on' : ''}" data-up="${k}">${SLAB[i + 1]}</button>`).join('')}</div>
+    <div class="acol"><div class="h">▼ Lower</div>${STATS.slice(1).map((k, i) => `<button class="dn${k === dn ? ' on' : ''}" data-dn="${k}">${SLAB[i + 1]}</button>`).join('')}</div>
+    <button class="alname" data-alchart title="Open the Stat Alignment chart"><b>${esc(s.nat)}</b><small>${al && al[1] ? `+${SLAB[STATS.indexOf(al[1])]} / −${SLAB[STATS.indexOf(al[2])]}` : 'neutral'}</small><span class="fmt">Chart ▾</span></button>
+  </div></div>`;
   h += `<div class="ed-sec"><h3><span>Stat Points</span><span class="sptotal${tot > SP_TOTAL ? ' over' : ''}" id="sptot">${tot} / ${SP_TOTAL}</span></h3><div class="stats">${STATS.map((k, i) => {
-    const cls = al && al[1] === k ? ' up' : al && al[2] === k ? ' dn' : '';
+    const cls = k === up ? ' up' : k === dn ? ' dn' : '';
     return `<span class="lab${cls}">${SLAB[i]}</span><span class="base">${bs[i]}</span>
+      <button class="spb" data-spset="${i}" data-to="min" title="0 SP">min</button>
+      <button class="spb tick" data-spset="${i}" data-to="-1" title="−1 SP">−</button>
       <input type="range" min="0" max="${SP_MAX}" value="${s.sp[i]}" data-sp="${i}">
+      <button class="spb tick" data-spset="${i}" data-to="+1" title="+1 SP">+</button>
+      <button class="spb" data-spset="${i}" data-to="max" title="As much as allowed (max ${SP_MAX})">max</button>
       <input type="number" min="0" max="${SP_MAX}" value="${s.sp[i]}" data-spn="${i}">
       <span class="val" data-val="${i}">${statVal(bs, s.sp, s.nat, i)}</span>`;
   }).join('')}</div></div>`;
-  // alignment matrix: rows = raised stat, cols = lowered stat
-  const byPair = {}; D.aligns.forEach(([n, r, l]) => { if (r) byPair[r + l] = n; });
-  h += `<div class="ed-sec"><h3><span>Stat Alignment</span><span>${esc(s.nat)}</span></h3><div class="aligns"><span></span>${SLAB.slice(1).map(l => `<span class="h">−${l}</span>`).join('')}`;
-  STATS.slice(1).forEach((r, ri) => {
-    h += `<span class="h" style="text-align:right;align-self:center">+${SLAB[ri + 1]}</span>`;
-    STATS.slice(1).forEach(l => {
-      const n = r === l ? null : byPair[r + l];
-      h += n ? `<button class="${n === s.nat ? 'on' : ''}" data-nat="${n}">${n}</button>` : '<span></span>';
-    });
-  });
-  h += `<span></span><button class="serious${s.nat === 'Serious' ? ' on' : ''}" data-nat="Serious">Serious (neutral)</button></div></div>`;
   const iss = issues(sel);
   if (iss.length) h += `<div class="issues">${iss.map(x => `<div>${esc(x)}</div>`).join('')}</div>`;
   el.innerHTML = h;
@@ -212,6 +212,46 @@ function updateStatsDom() {
     $(`[data-val="${i}"]`).textContent = statVal(bs, s.sp, s.nat, i);
   });
   const t = $('#sptot'); t.textContent = `${tot} / ${SP_TOTAL}`; t.classList.toggle('over', tot > SP_TOTAL);
+}
+
+/* ---------- stat alignment ---------- */
+const natFor = (up, dn) => (up && dn && up !== dn && (D.aligns.find(a => a[1] === up && a[2] === dn) || [])[0]) || 'Serious';
+// pick a raise/lower; the other half is kept, or chosen automatically when the set is neutral
+function setAlign(kind, stat) {
+  const s = team[sel], al = AL[s.nat], bs = shown(s).bs;
+  let up = al && al[1], dn = al && al[2];
+  const offense = (excl) => ['atk', 'spa'].filter(k => k !== excl);
+  if (kind === 'up') {
+    if (up === stat) { s.nat = 'Serious'; return; }
+    up = stat;
+    if (!dn || dn === up) {   // auto: lower the attacking stat this set uses least
+      const c = offense(up).sort((x, y) => (s.sp[STATS.indexOf(x)] - s.sp[STATS.indexOf(y)]) || (bs[STATS.indexOf(x)] - bs[STATS.indexOf(y)]));
+      dn = c[0];
+    }
+  } else {
+    if (dn === stat) { s.nat = 'Serious'; return; }
+    dn = stat;
+    if (!up || up === dn) {   // auto: raise the attacking stat this set uses most, else Speed
+      const c = offense(dn).sort((x, y) => (s.sp[STATS.indexOf(y)] - s.sp[STATS.indexOf(x)]) || (bs[STATS.indexOf(y)] - bs[STATS.indexOf(x)]));
+      up = c.length && s.sp[STATS.indexOf(c[0])] > 0 ? c[0] : (dn === 'spe' ? c[0] : 'spe');
+    }
+  }
+  s.nat = natFor(up, dn);
+}
+function openAlignChart() {
+  const s = team[sel]; if (!s) return;
+  const byPair = {}; D.aligns.forEach(([n, r, l]) => { if (r) byPair[r + l] = n; });
+  let h = `<div class="aligns"><span></span>${SLAB.slice(1).map(l => `<span class="h dn">▼ ${l}</span>`).join('')}`;
+  STATS.slice(1).forEach((r, ri) => {
+    h += `<span class="h up" style="text-align:right;align-self:center">▲ ${SLAB[ri + 1]}</span>`;
+    STATS.slice(1).forEach(l => {
+      const n = r === l ? null : byPair[r + l];
+      h += n ? `<button class="${n === s.nat ? 'on' : ''}" data-nat="${n}">${n}</button>` : '<span class="diag">—</span>';
+    });
+  });
+  h += `<span></span><button class="serious${s.nat === 'Serious' ? ' on' : ''}" data-nat="Serious">Serious (neutral)</button></div>`;
+  $('#align-chart').innerHTML = h;
+  $('#dlg-align').showModal();
 }
 
 /* ---------- render: picker ---------- */
@@ -420,7 +460,15 @@ function bind() {
     else if (t.dataset.open) setTab(t.dataset.open);
     else if (t.dataset.mslot != null) { moveTarget = +t.dataset.mslot; if (tab !== 'moves') setTab('moves'); else renderEditor(); }
     else if (t.dataset.spread) { const p = parseSpread(t.dataset.spread); if (AL[p.nat]) s.nat = p.nat; s.sp = p.sp; render(); }
-    else if (t.dataset.nat) { s.nat = t.dataset.nat; render(); }
+    else if (t.dataset.up) { setAlign('up', t.dataset.up); render(); }
+    else if (t.dataset.dn) { setAlign('dn', t.dataset.dn); render(); }
+    else if (t.dataset.alchart != null) openAlignChart();
+    else if (t.dataset.spset != null) {
+      const i = +t.dataset.spset, to = t.dataset.to, room = SP_TOTAL - (spTotal(s.sp) - s.sp[i]);
+      const v = to === 'min' ? 0 : to === 'max' ? SP_MAX : s.sp[i] + (+to);
+      s.sp[i] = Math.max(0, Math.min(SP_MAX, room, v));
+      renderTeam(); renderEditor(); save(); if (tab === 'paste') renderGrid();
+    }
   });
   $('#editor').addEventListener('contextmenu', e => {
     const t = e.target.closest('[data-mslot]'); if (!t || !team[sel]) return;
@@ -483,6 +531,10 @@ function bind() {
     if (e.target.matches('textarea, select') || $('dialog[open]') || tab === 'paste') return;
     if (e.key === 'PageDown') { e.preventDefault(); flip(1); }
     else if (e.key === 'PageUp') { e.preventDefault(); flip(-1); }
+  });
+  $('#align-chart').addEventListener('click', e => {
+    const b = e.target.closest('[data-nat]'); if (!b || !team[sel]) return;
+    team[sel].nat = b.dataset.nat; $('#dlg-align').close(); render();
   });
   $('#btn-copy').onclick = () => copy(teamPaste(), 'Paste copied');
   $('#btn-link').onclick = () => { const url = location.href.split('#')[0] + '#t=' + b64u(teamPaste()); copy(url, 'Link copied'); };
