@@ -314,22 +314,57 @@ function renderGrid() {
         <div class="ico" style="${icoStyle(it)}"></div><div><div class="nm">${esc(it.n)}</div><div class="sub">${h != null ? 'on ' + esc(SP[team[h].s].n) : esc(it.cat)}</div></div></div>`;
     };
     const order = ['Mega Stone', 'Berry', 'Power Boost', 'Stat Boost', 'Defense', 'Recovery', 'Effect Extend', 'Consumable', 'Other', 'Held'];
-    html = (s ? `<div class="tiles it" style="margin-bottom:8px"><div class="tile${!s.item ? ' on' : ''}" data-it=""><div class="ico"></div><div class="nm">No item</div></div></div>` : '') +
-      (v.group === 'cat' ? grouped(list, it => it.cat, order).map(([k, l]) => `<div class="grp"><h4>${esc(k)} ${l.length}</h4><div class="tiles it">${l.map(tile).join('')}</div></div>`).join('')
-        : `<div class="tiles it">${list.map(tile).join('')}</div>`);
+    const none = s ? `<div class="tile${!s.item ? ' on' : ''}" data-it=""><div class="ico"></div><div class="nm">No item</div></div>` : '';
+    html = v.group === 'cat'
+      ? (none ? `<div class="grp"><h4>None</h4><div class="tiles it">${none}</div></div>` : '') +
+        grouped(list, it => it.cat, order).map(([k, l]) => `<div class="grp"><h4>${esc(k)} ${l.length}</h4><div class="tiles it">${l.map(tile).join('')}</div></div>`).join('')
+      : `<div class="tiles it">${none}${list.map(tile).join('')}</div>`;
   } else {
     html = `<div class="pastebox"><textarea readonly id="paste-out">${esc(teamPaste())}</textarea>
       <div><button class="primary" data-copy>Copy paste</button> <span class="fmt">Pokémon Showdown format · EVs line = Stat Points</span></div></div>`;
   }
   grid.innerHTML = html;
+  layoutRows();
 }
+
+/* rows per column = as many tiles as fit the visible height; columns overflow sideways */
+function layoutRows() {
+  const g = $('#grid'), h = tab !== 'paste';
+  g.classList.toggle('h', h);
+  $('#pager').style.visibility = h ? '' : 'hidden';
+  if (!h) return;
+  const t = g.querySelector('.tiles > .tile');
+  if (t) {
+    const hdr = g.querySelector('.grp > h4');
+    const avail = g.clientHeight - 16 - (hdr ? hdr.offsetHeight + 8 : 0);
+    g.style.setProperty('--rows', Math.max(1, Math.floor((avail + 6) / (t.offsetHeight + 6))));
+  }
+  updatePager();
+}
+function pageStep() {
+  const g = $('#grid'), t = g.querySelector('.tiles > .tile');
+  if (!t) return g.clientWidth;
+  const col = t.offsetWidth + 6;
+  return Math.max(col, Math.floor((g.clientWidth - 16) / col) * col);
+}
+function updatePager() {
+  const g = $('#grid'), step = pageStep();
+  const max = Math.max(0, g.scrollWidth - g.clientWidth);
+  const pages = max > 1 ? Math.ceil(max / step) + 1 : 1;
+  const page = g.scrollLeft >= max - 1 ? pages : Math.min(pages, Math.round(g.scrollLeft / step) + 1);
+  $('#pg-n').textContent = `${page} / ${pages}`;
+  $('#pg-prev').disabled = g.scrollLeft <= 0;
+  $('#pg-next').disabled = g.scrollLeft >= max - 1;
+}
+function flip(dir) { const g = $('#grid'); g.scrollLeft = Math.round(g.scrollLeft / pageStep() + dir) * pageStep(); }
 
 function renderPicker() { renderToolbar(); renderGrid(); }
 function render() { renderTeam(); renderEditor(); renderPicker(); save(); }
-const keepScroll = fn => { const g = $('#grid'), t = g.scrollTop; fn(); g.scrollTop = t; };
+const keepScroll = fn => { const g = $('#grid'), t = g.scrollTop, l = g.scrollLeft; g.style.scrollBehavior = 'auto'; fn(); g.scrollTop = t; g.scrollLeft = l; g.style.scrollBehavior = ''; updatePager(); };
 
 /* ---------- actions ---------- */
-function setTab(t) { tab = t; $('#grid').scrollTop = 0; renderEditor(); renderPicker(); }
+function resetScroll() { const g = $('#grid'); g.style.scrollBehavior = 'auto'; g.scrollTop = 0; g.scrollLeft = 0; g.style.scrollBehavior = ''; }
+function setTab(t) { tab = t; resetScroll(); renderEditor(); renderPicker(); }
 function selectSlot(i) {
   sel = i; moveTarget = Math.max(0, team[i] ? team[i].moves.findIndex(m => !m) : 0);
   if (moveTarget < 0) moveTarget = 0;
@@ -342,7 +377,7 @@ function pickPokemon(id) {
   moveTarget = Math.max(0, team[sel].moves.findIndex(m => !m));
   view.pokemon.q = '';
   tab = 'moves';
-  $('#grid').scrollTop = 0;
+  resetScroll();
   render();
 }
 function pickMove(id) {
@@ -408,11 +443,11 @@ function bind() {
     if (b.dataset.set) v[b.dataset.set] = b.dataset.v;
     else if (b.dataset.toggle) v[b.dataset.toggle] = !v[b.dataset.toggle];
     else if (b.dataset.type != null) { const t = b.dataset.type; if (!t) v.types.clear(); else v.types.has(t) ? v.types.delete(t) : v.types.add(t); }
-    renderPicker();
+    resetScroll(); renderPicker();
   });
   $('#toolbar').addEventListener('input', e => {
     if (e.target.id !== 'q') return;
-    view[tab].q = e.target.value; renderGrid();
+    view[tab].q = e.target.value; resetScroll(); renderGrid();
   });
   $('#toolbar').addEventListener('keydown', e => {
     if (e.target.id !== 'q') return;
@@ -435,6 +470,20 @@ function bind() {
     }
   });
 
+  const g = $('#grid');
+  g.addEventListener('wheel', e => {
+    if (!g.classList.contains('h') || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    e.preventDefault(); g.style.scrollBehavior = 'auto'; g.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 40 : 1); g.style.scrollBehavior = '';
+  }, { passive: false });
+  g.addEventListener('scroll', () => requestAnimationFrame(updatePager), { passive: true });
+  $('#pg-prev').onclick = () => flip(-1);
+  $('#pg-next').onclick = () => flip(1);
+  let rz; window.addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(layoutRows); });
+  document.addEventListener('keydown', e => {
+    if (e.target.matches('textarea, select') || $('dialog[open]') || tab === 'paste') return;
+    if (e.key === 'PageDown') { e.preventDefault(); flip(1); }
+    else if (e.key === 'PageUp') { e.preventDefault(); flip(-1); }
+  });
   $('#btn-copy').onclick = () => copy(teamPaste(), 'Paste copied');
   $('#btn-link').onclick = () => { const url = location.href.split('#')[0] + '#t=' + b64u(teamPaste()); copy(url, 'Link copied'); };
   $('#btn-new').onclick = () => { if (team.some(Boolean) && !confirm('Clear the current team?')) return; team = [null, null, null, null, null, null]; selectSlot(0); };
