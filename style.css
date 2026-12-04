@@ -36,14 +36,13 @@ input, select, textarea { font: inherit; color: var(--text); background: var(--i
 .top h1 { margin: 0 6px 0 4px; font-size: 16px; font-weight: 700; }
 .logo { display: block; }
 .fmt, .ver { color: var(--dim); font-size: 12px; }
-.ver::before { content: "· "; }
 
 /* atlas sprites: --x/--y = cell, --d = display size; atlas is 32 cells wide */
 .spr, .ico { display: inline-block; width: var(--d); height: var(--d); flex: none; background-repeat: no-repeat; background-size: calc(32 * var(--d)) auto;
   background-position: calc(var(--x, -99) * var(--d) * -1) calc(var(--y, 0) * var(--d) * -1); }
-.spr { --d: 56px; background-image: url(img/species.webp?v=21); }
+.spr { --d: 56px; background-image: url(img/species.webp?v=22); }
 .spr.s52 { --d: 52px; }
-.ico { --d: 40px; background-image: url(img/items.webp?v=21); }
+.ico { --d: 40px; background-image: url(img/items.webp?v=22); }
 .ico.s28 { --d: 24px; } .ico.s16 { --d: 16px; }
 .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px rgb(255 255 255 / .28); }
 [data-theme="light"] .dot { box-shadow: 0 0 0 1px rgb(0 0 0 / .18); }
@@ -137,12 +136,12 @@ body.dragging-slot, body.dragging-slot * { cursor: grabbing !important; user-sel
 .grp > .tiles { flex: 1; min-height: 0; height: auto; }
 .tiles > * { scroll-snap-align: start; }
 .row { display: grid; align-items: center; gap: 8px; padding: 0 10px; border-radius: 6px; text-align: left; min-width: 0; overflow: hidden; }
-.pk .row, .colhead.pk > div { grid-template-columns: 24px minmax(0, 1fr) 46px 34px 66px; }   /* same edges as the moves table */
-.mv .row, .colhead.mv > div { grid-template-columns: 24px minmax(0, 1fr) 46px 34px 34px 24px; }
+.pk .row, .colhead.pk > div { grid-template-columns: 24px minmax(0, 1fr) 46px 34px 34px; }   /* same edges as the moves table */
+.mv .row, .colhead.mv > div { grid-template-columns: 24px minmax(0, 1fr) 46px 34px 34px; }
 .tyn { display: none; }
 .roomy .tyn { display: block; }
-.roomy .mv .row, .roomy .colhead.mv > div { grid-template-columns: 24px minmax(0, 1fr) 58px 46px 34px 34px 24px; }
-.roomy .pk .row, .roomy .colhead.pk > div { grid-template-columns: 24px minmax(0, 1fr) 112px 34px 66px; }
+.roomy .mv .row, .roomy .colhead.mv > div { grid-template-columns: 24px minmax(0, 1fr) 58px 46px 34px 34px; }
+.roomy .pk .row, .roomy .colhead.pk > div { grid-template-columns: 24px minmax(0, 1fr) 112px 34px 34px; }
 .row.unused .nm { color: var(--dim); }   /* nobody uses these on this Pokémon */
 .it .row, .colhead.it > div { grid-template-columns: 24px minmax(0, 1fr); }   /* two item columns per list column */
 .row:hover { background: var(--hover); }
@@ -179,6 +178,9 @@ body.dragging-slot, body.dragging-slot * { cursor: grabbing !important; user-sel
 .step:hover { background: var(--hover); }
 .s2 input[type=range] { flex: 1; min-width: 0; margin: 0; padding: 0; height: 14px; accent-color: var(--accent); background: none; }
 .s2 input[type=number] { width: 42px; flex: none; padding: 3px 4px; text-align: right; font-size: 13px; }
+.lnk { font-size: 11px; color: var(--accent); padding: 0 4px; }
+.lnk:hover { text-decoration: underline; }
+.setpaste { margin: 0; background: var(--inset); border-radius: 6px; padding: 8px 10px; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 .issues { margin-top: 14px; background: var(--warn-bg); color: var(--warn-text); border-radius: 6px; padding: 6px 8px; font-size: 12px; }
 .issues .i { width: 13px; height: 13px; display: inline; vertical-align: -2px; }
 

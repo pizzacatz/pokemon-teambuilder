@@ -128,7 +128,7 @@ function importPaste(text) {
 }
 
 /* ---------- persistence ---------- */
-const save = () => { try { localStorage.setItem('tb-team', JSON.stringify(team)); } catch (e) {} };
+const save = () => { try { localStorage.setItem('tb-team', JSON.stringify(team)); } catch (e) {} refreshTeamsBtn(); };
 const b64u = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb64u = s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))));
 
@@ -136,7 +136,13 @@ const unb64u = s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(
 const loadSaved = () => { try { const t = JSON.parse(localStorage.getItem('tb-teams')); return Array.isArray(t) ? t : []; } catch (e) { return []; } };
 const storeSaved = l => { try { localStorage.setItem('tb-teams', JSON.stringify(l)); return true; } catch (e) { toast('Could not save: browser storage is unavailable'); return false; } };
 let teamName = ''; try { teamName = localStorage.getItem('tb-name') || ''; } catch (e) {}
-const setName = n => { teamName = n; try { localStorage.setItem('tb-name', n); } catch (e) {} const b = $('#btn-teams'); if (b) b.textContent = n ? `Teams: ${n}` : 'Teams'; };
+const setName = n => { teamName = n; try { localStorage.setItem('tb-name', n); } catch (e) {} refreshTeamsBtn(); };
+// the Teams button names the loaded team and says when it has changes that are not saved
+function refreshTeamsBtn() {
+  const b = $('#btn-teams'); if (!b || !D) return;
+  const rec = teamName && loadSaved().find(t => t.name === teamName);
+  b.textContent = rec ? `Teams: ${teamName}${rec.paste !== teamPaste() ? ' (unsaved)' : ''}` : 'Teams';
+}
 function renderSaved() {
   const l = loadSaved();
   $('#team-list').innerHTML = l.length ? l.map((t, i) => {
@@ -153,7 +159,7 @@ function saveTeam() {
   const l = loadSaved(), at = l.findIndex(t => t.name === name), rec = { name, paste: teamPaste(), at: Date.now() };
   if (at >= 0) l[at] = rec; else l.unshift(rec);
   if (!storeSaved(l)) return;
-  setName(name); renderSaved(); toast(at >= 0 ? `Updated “${name}”` : `Saved “${name}”`);
+  setName(name); refreshTeamsBtn(); renderSaved(); toast(at >= 0 ? `Updated “${name}”` : `Saved “${name}”`);
 }
 
 /* ---------- undo: every change to the team can be taken back (Undo button in the message, or Ctrl+Z) ---------- */
@@ -218,7 +224,8 @@ function renderDock() {
       <button class="step" data-step="${i}" data-dir="1" title="One point up. Double-click for the most allowed (max ${SP_MAX})." aria-label="${SLAB[i]} plus">+</button>
       <input type="number" min="0" max="${SP_MAX}" value="${s.sp[i]}" data-spn="${i}" aria-label="${SLAB[i]} Stat Points value"></div></div>`;
   });
-  el.innerHTML = h + '</div>' + (iss.length ? `<div class="issues">${iss.map(x => `<div>${ic('warn')} ${esc(x)}</div>`).join('')}</div>` : '');
+  el.innerHTML = h + '</div>' + (iss.length ? `<div class="issues">${iss.map(x => `<div>${ic('warn')} ${esc(x)}</div>`).join('')}</div>` : '')
+    + `<div class="lab"><span>Showdown paste</span><button class="lnk" data-copyset title="Copy this Pokémon only">Copy</button></div><pre class="setpaste" id="setpaste">${esc(slotPaste(s))}</pre>`;
 }
 function updateStatsDom() {
   const s = team[sel]; if (!s) return;
@@ -228,6 +235,7 @@ function updateStatsDom() {
     const n = $(`[data-spn="${i}"]`); if (document.activeElement !== n) n.value = s.sp[i];
     const v = $(`[data-val="${i}"]`); v.textContent = statVal(bs, s.sp, s.nat, i); v.className = 'val ' + tone(bs, s.sp, s.nat, i);
   });
+  $('#setpaste').textContent = slotPaste(s);
   const t = $('#sptot'); t.textContent = `${tot} / ${SP_TOTAL} SP`; t.classList.toggle('over', tot > SP_TOTAL);
 }
 
@@ -269,7 +277,7 @@ function bootTools() {
   $('.ptools', panel('pokemon')).innerHTML = q + sel_('Sort', 'sort', [['name', 'A–Z'], ['usage', 'Usage'], ['dex', 'Dex'], ['bst', 'BST'], ['hp', 'HP'], ['atk', 'Atk'], ['def', 'Def'], ['spa', 'SpA'], ['spd', 'SpD'], ['spe', 'Spe']], v.sort)
     + sel_('Group', 'group', [['none', 'None'], ['type', 'Type']], v.group) + sel_('Type', 'type', TYPEOPT, v.type) + chk('Megas', 'megas', v.megas) + chk('Hide team', 'hideTeam', v.hideTeam);
   v = view.moves;
-  $('.ptools', panel('moves')).innerHTML = q + sel_('Sort', 'sort', [['usage', 'Usage'], ['name', 'A–Z'], ['bp', 'Power'], ['acc', 'Accuracy'], ['pr', 'Priority'], ['pp', 'PP']], v.sort)
+  $('.ptools', panel('moves')).innerHTML = q + sel_('Sort', 'sort', [['usage', 'Usage'], ['name', 'A–Z'], ['bp', 'Power'], ['acc', 'Accuracy'], ['pr', 'Priority']], v.sort)
     + sel_('Group', 'group', [['none', 'None'], ['type', 'Type'], ['cat', 'Category']], v.group)
     + sel_('Category', 'cat', [['', 'All'], ['p', 'Physical'], ['s', 'Special'], ['t', 'Status']], v.cat) + sel_('Type', 'type', TYPEOPT, v.type);
   v = view.items;
@@ -311,11 +319,11 @@ function renderMoves() {
   const u = usageOf(s), uses = Object.fromEntries((u.um || []).map(([m, p]) => [m, p]));
   const chosen = new Set(s.moves.filter(Boolean));
   const list = SP[s.s].ls.map(i => D.moves[i]).filter(m => matchQ(m.n, v.q) && (!v.type || v.type === m.t) && (!v.cat || m.c === v.cat));
-  const keyf = { usage: m => -(uses[m.i] || 0), name: () => 0, bp: m => -(m.bp < 0 ? 0.5 : m.bp), acc: m => -(m.acc || 101), pr: m => -m.pr, pp: m => -m.pp }[v.sort];
+  const keyf = { usage: m => -(uses[m.i] || 0), name: () => 0, bp: m => -(m.bp < 0 ? 0.5 : m.bp), acc: m => -(m.acc || 101), pr: m => -m.pr }[v.sort] || (() => 0);
   list.sort((a, b) => keyf(a) - keyf(b) || a.n.localeCompare(b.n));
   const tile = m => { const p = uses[m.i];
     return `<button class="row${chosen.has(m.id) ? ' on' : ''}${p ? '' : ' unused'}" data-mv="${m.id}" title="${cap(m.t)} · ${CATN[m.c]}\n${esc(m.d)}">${dot(m.t)}<span class="nm">${esc(m.n)}${m.pr ? `<small class="pr">${m.pr > 0 ? '+' : ''}${m.pr}</small>` : ''}</span>
-      <span class="ct tyn">${cap(m.t)}</span><span class="ct">${m.c === 't' ? 'Status' : CATN[m.c].slice(0, 4)}</span><span class="num">${m.bp > 0 ? m.bp : m.bp < 0 ? 'var' : '—'}</span><span class="num">${m.acc ? m.acc : '—'}</span><span class="num">${m.pp}</span></button>`; };
+      <span class="ct tyn">${cap(m.t)}</span><span class="ct">${m.c === 't' ? 'Status' : CATN[m.c].slice(0, 4)}</span><span class="num">${m.bp > 0 ? m.bp : m.bp < 0 ? 'var' : '—'}</span><span class="num">${m.acc ? m.acc : '—'}</span></button>`; };
   gridOf('moves').innerHTML = !list.length ? '<div class="none">No moves match.</div>'
     : v.group === 'type' ? groups(grouped(list, m => m.t, TYPES), 'mv', tile, cap)
     : v.group === 'cat' ? groups(grouped(list, m => m.c, ['p', 's', 't']), 'mv', tile, k => CATN[k])
@@ -345,7 +353,7 @@ const COL = 300, CG = 28, ROWH = 28;
 const PKVAL = { name: 'BST', usage: 'BST', dex: 'Dex', bst: 'BST', hp: 'HP', atk: 'Atk', def: 'Def', spa: 'SpA', spd: 'SpD', spe: 'Spe' };
 const HEAD = {
   pokemon: () => `<span></span><span>Pokémon</span><span>Type</span><span class="num">${PKVAL[view.pokemon.sort]}</span><span></span>`,
-  moves: () => '<span></span><span>Move</span><span class="tyn">Type</span><span>Cat</span><span class="num">BP</span><span class="num">Acc</span><span class="num">PP</span>',
+  moves: () => '<span></span><span>Move</span><span class="tyn">Type</span><span>Cat</span><span class="num">BP</span><span class="num">Acc</span>',
   items: () => '<span></span><span>Item</span>',
 };
 function layout(p) {
@@ -407,8 +415,12 @@ function pickPokemon(id) {
   const old = team[sel]; snap();
   team[sel] = newSlot(SP[id]);
   view.pokemon.q = ''; $('.q', panel('pokemon')).value = '';
-  selectSlot(sel, 'moves');
-  if (old) toast(`Replaced ${SP[old.s].n} with ${SP[team[sel].s].n}`, true);
+  if (old) { selectSlot(sel, 'moves'); return toast(`Replaced ${SP[old.s].n} with ${SP[team[sel].s].n}`, true); }
+  // filling an empty slot: move straight on to the next empty one, so a full team is six clicks
+  const nxt = team.findIndex(x => !x);
+  if (nxt < 0) return selectSlot(sel, 'moves');
+  sel = nxt; moveTarget = null; mode = 'pokemon';
+  renderTeam(); keepScroll('pokemon', renderPokemon); renderDock(); save();
 }
 // One click swaps a move in: it fills an empty slot, else the slot chosen on the card, else it
 // replaces the least-used move that you did not pick yourself (your oldest pick if you picked all four).
@@ -558,6 +570,7 @@ function bind() {
   dock.addEventListener('click', e => {
     const s = team[sel]; if (!s) return;
     const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.copyset != null) return copy(slotPaste(s), 'Set copied');
     if (t.dataset.up || t.dataset.dn || t.dataset.step != null) snap();
     if (t.dataset.up) setAlign('up', t.dataset.up);
     else if (t.dataset.dn) setAlign('dn', t.dataset.dn);
@@ -612,8 +625,6 @@ function bind() {
     setName(t.name); $('#dlg-teams').close(); selectSlot(0); toast(`Loaded “${t.name}”`, true);
   });
   $('#btn-copy').onclick = () => copy(teamPaste(), 'Paste copied');
-  $('#btn-paste').onclick = () => { $('#paste-out').value = teamPaste(); $('#dlg-paste').showModal(); };
-  $('#paste-copy').onclick = () => copy(teamPaste(), 'Paste copied');
   $('#btn-link').onclick = () => { const url = location.href.split('#')[0] + '#t=' + b64u(teamPaste()); copy(url, 'Link copied'); };
   $('#btn-new').onclick = () => { const had = team.some(Boolean); snap(); team = [null, null, null, null, null, null]; setName(''); selectSlot(0); if (had) toast('Team cleared', true); };
   $('#toast').addEventListener('click', e => { if (e.target.id === 'toast-undo') undo(); });
@@ -640,7 +651,7 @@ fetch('data/data.json?v=' + (document.documentElement.dataset.ver || '')).then(r
   D.items.forEach((it, i) => { it.i = i; IT[it.id] = it; });
   D.abilities.forEach(a => { if (!AB[a.id]) AB[a.id] = a; });
   D.aligns.forEach(a => AL[a[0]] = a);
-  $('#fmt').textContent = `Champions VGC Reg ${D.format} · usage from ${D.stats}`;
+  $('#ver').title = `Champions VGC Reg ${D.format} · suggested sets from ${D.stats}\nSite version (build number · date)`;
   const h = location.hash.match(/^#t=(.+)/);
   if (h) { try { const t = importPaste(unb64u(h[1])); if (t.length) team = [...t, ...Array(6 - t.length).fill(null)]; } catch (e) {} history.replaceState(null, '', location.pathname); }
   else { try { const t = JSON.parse(localStorage.getItem('tb-team')); if (Array.isArray(t) && t.length === 6) team = t.map(x => x && SP[x.s] ? x : null); } catch (e) {} }
