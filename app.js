@@ -187,8 +187,9 @@ function renderDock() {
   if (!s) { el.innerHTML = `Slot ${sel + 1} is empty. Click a Pokémon in the list: one click adds its most-used set.`; return; }
   const base = SP[s.s], e = shown(s), u = usageOf(s), bs = e.bs, al = AL[s.nat], up = al && al[1], dn = al && al[2], tot = spTotal(s.sp);
   const iss = issues(sel);
+  const natOpt = D.aligns.map(([n, r, l]) => `<option value="${n}"${n === s.nat ? ' selected' : ''}>${n}${r ? ` (+${SLAB[STATS.indexOf(r)]} −${SLAB[STATS.indexOf(l)]})` : ' (neutral)'}</option>`).join('');
   let h = `<h2 class="dname">${esc(base.n)}</h2>
-    <div class="lab"><span>Stat Alignment</span><span class="natname">${esc(s.nat)}${up ? '' : ' (neutral)'}</span></div>
+    <div class="lab"><span>Stat Alignment</span></div><label class="pick wide"><select data-natsel aria-label="Stat Alignment">${natOpt}</select></label>
     <div class="lab"><span>Stat Points</span><span class="sptotal${tot > SP_TOTAL ? ' over' : ''}" id="sptot">${tot} / ${SP_TOTAL} SP</span></div><div class="sgrid">`;
   STATS.forEach((k, i) => {
     const cls = k === up ? ' up' : k === dn ? ' dn' : '';
@@ -322,7 +323,7 @@ function renderItems() {
 }
 
 /* columns are sized to fit the panel exactly; rows stretch to fill its height; extra columns page sideways */
-const LAY = { pokemon: { min: 225, rowh: 28, cg: 16 }, moves: { min: 300, rowh: 28, cg: 16 }, items: { min: 170, rowh: 28, cg: 16 } };
+const LAY = { pokemon: { min: 225, rowh: 28, cg: 16 }, moves: { min: 310, rowh: 28, cg: 16 }, items: { min: 170, rowh: 28, cg: 16 } };
 const PKVAL = { name: 'Use', usage: 'Use', dex: 'Dex', bst: 'BST', hp: 'HP', atk: 'Atk', def: 'Def', spa: 'SpA', spd: 'SpD', spe: 'Spe' };
 const HEAD = {
   pokemon: () => `<span></span><span>Pokémon</span><span>Type</span><span class="num">${PKVAL[view.pokemon.sort]}</span>`,
@@ -511,11 +512,13 @@ function bind() {
   document.querySelectorAll('.panel').forEach(el => {
     const p = el.dataset.p, g = gridOf(p);
     let acc = 0, last = 0;
-    g.addEventListener('wheel', e => {   // the wheel turns whole pages
+    el.addEventListener('wheel', e => {   // the wheel turns whole pages, anywhere over the list panel
+      if (e.ctrlKey || e.target.closest('select, input')) return;
       e.preventDefault();
-      acc += (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode === 1 ? 40 : 1);
-      const now = Date.now();
-      if (Math.abs(acc) >= 50 && now - last > 160) { flip(p, acc > 0 ? 1 : -1); acc = 0; last = now; }
+      const d = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY), now = Date.now();
+      if (now - last > 400) acc = 0;
+      acc += d * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? 400 : 1);
+      if (Math.abs(acc) >= 20 && now - last > 140) { flip(p, acc > 0 ? 1 : -1); acc = 0; last = now; }
     }, { passive: false });
     g.addEventListener('scroll', () => requestAnimationFrame(() => updatePager(p)), { passive: true });
     let rz; new ResizeObserver(() => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => layout(p)); }).observe(g);
@@ -546,7 +549,7 @@ function bind() {
     s.sp[k] = Math.max(0, v);
     updateStatsDom();
   });
-  dock.addEventListener('change', e => { if (e.target.dataset.sp != null || e.target.dataset.spn != null) { renderTeam(); renderDock(); save(); } });
+  dock.addEventListener('change', e => { if (e.target.dataset.natsel != null && team[sel] && AL[e.target.value]) { team[sel].nat = e.target.value; renderTeam(); renderDock(); save(); return; } if (e.target.dataset.sp != null || e.target.dataset.spn != null) { renderTeam(); renderDock(); save(); } });
 
   // keyboard: 1-6 select a slot, typing filters, PageUp/PageDown/Home/End turn pages
   document.addEventListener('keydown', e => {
