@@ -5,17 +5,17 @@ standard Pokémon Showdown paste.
 
 Live: <https://pizzacatz.github.io/pokemon-teambuilder/>
 
-- **Pokémon tiles**, A–Z by default; sort by usage, Dex, BST or any stat; group by type; filter by type.
-  Mega tiles pick the base Pokémon plus its Mega Stone.
-- **Auto-fills the most common build** (ability, item, Stat Points spread, alignment, four moves)
-  from Smogon usage stats the moment you pick a Pokémon. Respects Item Clause.
-- **Move tiles** sorted by usage first; sort by name, power, accuracy, priority or PP; group by type or category.
-- **Item tiles** with icons, sorted by that Pokémon's usage; group by category.
-- Stat Points (66 total / 32 per stat) with live stats, a one-click Stat Alignment grid, and common-spread chips.
-- Drag team slots to reorder them.
+- **Whole team on the left.** Six fixed cards show every set (item, ability, moves, alignment, final stats) and whether it is complete and legal. Drag cards to reorder them.
+- **One click adds a complete Pokémon.** Picking a Pokémon fills the most common build (ability, item, Stat Points, alignment, four moves)
+  from Smogon usage stats. Respects Item Clause. Mega tiles pick the base Pokémon plus its Mega Stone.
+- **Moves and items are always on screen**, sorted by that Pokémon's usage, and every row is a one-click swap. A new move fills an empty slot,
+  else replaces the least-used move you did not pick yourself. Click a move on the card first to choose which one is replaced.
+- Sort moves by usage, name, power, accuracy, priority or PP; group by type or category; filter by type or category. Items sort by usage or name and group by category.
+- **Stats are always docked**: Stat Points (66 total / 32 per stat) with − / + buttons (click for one point, double-click for 0 or the maximum),
+  raise/lower toggles, the full Stat Alignment chart, abilities and common spreads.
 - Import/export Showdown pastes, share links, and auto-save to localStorage.
-- Tiles fill each column top to bottom and scroll sideways in screen-sized pages: use the first / previous / next / last buttons, the mouse wheel, PageUp/PageDown, or Home/End.
-- Keyboard: just start typing to filter, press Enter for the first tile, use keys `1`–`6` for team slots, and right-click a move slot to clear it.
+- Lists fill each column top to bottom and turn sideways in whole pages: use the first / previous / next / last buttons, the mouse wheel, PageUp/PageDown, or Home/End.
+- Keyboard: just start typing to filter, press Enter for the first match, use keys `1`–`6` for team slots, and right-click a move on a card to clear it.
 
 No framework and no build step on the client: plain HTML/CSS/JS, one JSON file, and two WebP sprite sheets.
 
