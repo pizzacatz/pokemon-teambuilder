@@ -41,17 +41,17 @@ input, select, textarea { font: inherit; color: var(--text); background: var(--i
 /* atlas sprites: --x/--y = cell, --d = display size; atlas is 32 cells wide */
 .spr, .ico { display: inline-block; width: var(--d); height: var(--d); flex: none; background-repeat: no-repeat; background-size: calc(32 * var(--d)) auto;
   background-position: calc(var(--x, -99) * var(--d) * -1) calc(var(--y, 0) * var(--d) * -1); }
-.spr { --d: 56px; background-image: url(img/species.webp?v=17); }
+.spr { --d: 56px; background-image: url(img/species.webp?v=18); }
 .spr.s52 { --d: 52px; }
-.ico { --d: 40px; background-image: url(img/items.webp?v=17); }
+.ico { --d: 40px; background-image: url(img/items.webp?v=18); }
 .ico.s28 { --d: 24px; } .ico.s16 { --d: 16px; }
 .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; }
 .ty { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--dim); text-transform: capitalize; }
 
 /* layout: team rail | lists over the stat dock */
-.main { flex: 1; min-height: 0; display: flex; gap: 12px; padding: 0 16px 16px; }
+.main { flex: 1; min-height: 0; display: flex; gap: 6px; padding: 0 16px 16px; }
 .rail { width: 400px; flex: none; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
-.work { flex: 1; min-width: 0; min-height: 0; display: flex; gap: 12px; }
+.work { flex: 1; min-width: 0; min-height: 0; display: flex; gap: 6px; }
 .lists { flex: 1; min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
 
 /* team cards: fixed size, the selected one is outlined */
@@ -88,6 +88,14 @@ button.cline:hover { background: var(--inset); }
 .cx:hover { color: var(--danger); background: var(--inset); }
 .card.dragging { z-index: 10; opacity: .75; box-shadow: 0 8px 24px var(--shadow); cursor: grabbing; }
 .card.drop { background: var(--accent-soft); }
+.rail .card { container-type: size; }
+@container (max-height: 108px) {   /* short windows: tighten the card so its lines never overlap */
+  .tys { display: none; }
+  .cm, .cline { height: 15px; font-size: 11px; }
+  .cname { font-size: 13px; line-height: 15px; }
+  .cfoot { font-size: 11px; }
+  .cspr .spr { --d: 40px; }
+}
 body.dragging-slot, body.dragging-slot * { cursor: grabbing !important; user-select: none; }
 
 /* list panels: every label is 13px and every sprite/icon is 24px */
@@ -123,15 +131,15 @@ body.dragging-slot, body.dragging-slot * { cursor: grabbing !important; user-sel
 .grp > .tiles { flex: 1; min-height: 0; height: auto; }
 .tiles > * { scroll-snap-align: start; }
 .row { display: grid; align-items: center; gap: 6px; padding: 0 8px; border-radius: 6px; text-align: left; min-width: 0; overflow: hidden; }
-.pk .row, .colhead.pk > div { grid-template-columns: 24px minmax(0, 1fr) 42px 50px; }
+.pk .row, .colhead.pk > div { grid-template-columns: 24px minmax(0, 1fr) 42px 94px 50px; }   /* same edges as the moves table */
 .mv .row, .colhead.mv > div { grid-template-columns: 24px minmax(0, 1fr) 42px 30px 30px 22px 50px; }
-.it .row, .colhead.it > div { grid-template-columns: 24px minmax(0, 1fr) 50px; }
+.it .row, .colhead.it > div { grid-template-columns: 24px minmax(0, 1fr) 40px; gap: 5px; }   /* two item columns per list column */
 .row:hover { background: var(--hover); }
 .row.on { background: var(--accent-soft); }
 .row.on .nm { color: var(--accent); font-weight: 600; }
 .row.dim { opacity: .45; }
 .row .spr, .row .ico { --d: 24px; }
-.row > .dot { width: 20px; height: 20px; justify-self: center; }   /* move type: same footprint as a sprite or item icon */
+.row > .dot { justify-self: center; }   /* move type: same footprint as a sprite or item icon */
 .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pr { font-weight: 400; color: var(--accent); margin-left: 6px; }
 .ct { color: var(--dim); }

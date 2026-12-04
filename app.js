@@ -36,6 +36,9 @@ const IC = {"up": "M12 19V5M6 11l6-6 6 6", "down": "M12 5v14M18 13l-6 6-6-6", "w
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
 const dot = t => `<i class="dot t-${t}"></i>`;
 const ty = t => `<span class="ty">${dot(t)}${t}</span>`;
+const ZERO = [0, 0, 0, 0, 0, 0];
+// 'up' when a stat ends above its untouched value (Stat Points and/or alignment), 'dn' when below
+const tone = (bs, sp, nat, i) => { const v = statVal(bs, sp, nat, i), n = statVal(bs, ZERO, 'Serious', i); return v > n ? 'up' : v < n ? 'dn' : ''; };
 const spTotal = sp => sp.reduce((a, b) => a + b, 0);
 
 function parseSpread(str) {
@@ -175,7 +178,7 @@ function renderTeam() {
         <button class="cline" data-abn title="${SP[s.s].ab.length > 1 ? 'Click for the next ability: ' + SP[s.s].ab.map(a => D.abilities[a].n).join(' → ') : 'Its only ability'}${s.ab && AB[s.ab] ? '\n' + esc(AB[s.ab].d) : ''}">${s.ab && AB[s.ab] ? esc(AB[s.ab].n) : '<em>No ability</em>'}</button></div></div>
       <div class="cmoves">${s.moves.map((m, k) => { const mv = m && MV[m];
         return `<button class="cm${i === sel && mode === 'moves' && k === moveTarget ? ' target' : ''}${mv ? '' : ' blank'}" data-cm="${k}" title="${mv ? 'Click, then pick a move to replace this one. Right-click to clear.' : 'Empty move slot'}">${mv ? dot(mv.t) + `<span>${esc(mv.n)}</span>` : `<span>Move ${k + 1}</span>`}</button>`; }).join('')}</div></div>
-      <div class="cfoot"><b>${esc(s.nat)}</b><span>${STATS.map((k, j) => { const a = AL[s.nat], c = a && a[1] === k ? 'up' : a && a[2] === k ? 'dn' : ''; return `<span class="${c}">${statVal(e.bs, s.sp, s.nat, j)}</span>`; }).join(' / ')}</span><span class="st ${st[0]}" title="${esc(st[1])}" role="img" aria-label="${esc(st[1])}">${ic(st[0] === 'ok' ? 'check' : 'warn')}</span></div>
+      <div class="cfoot"><b>${esc(s.nat)}</b><span>${STATS.map((k, j) => `<span class="${tone(e.bs, s.sp, s.nat, j)}">${statVal(e.bs, s.sp, s.nat, j)}</span>`).join(' / ')}</span><span class="st ${st[0]}" title="${esc(st[1])}" role="img" aria-label="${esc(st[1])}">${ic(st[0] === 'ok' ? 'check' : 'warn')}</span></div>
       <button class="cx" data-del="${i}" title="Remove" aria-label="Remove">${ic('x')}</button></div>`;
   }).join('');
 }
@@ -195,7 +198,7 @@ function renderDock() {
     const cls = k === up ? ' up' : k === dn ? ' dn' : '';
     h += `<div class="scell"><div class="s1"><span class="sl${cls}" title="Base ${bs[i]}">${SLAB[i]}</span>
       ${i ? `<button class="tg up${k === up ? ' on' : ''}" data-up="${k}" title="Raise ${SLAB[i]} (×1.1)" aria-label="Raise ${SLAB[i]}" aria-pressed="${k === up}">${ic('up')}</button><button class="tg dn${k === dn ? ' on' : ''}" data-dn="${k}" title="Lower ${SLAB[i]} (×0.9)" aria-label="Lower ${SLAB[i]}" aria-pressed="${k === dn}">${ic('down')}</button>` : ''}
-      <span class="base">base ${bs[i]}</span><span class="val${cls}" data-val="${i}">${statVal(bs, s.sp, s.nat, i)}</span></div>
+      <span class="base">base ${bs[i]}</span><span class="val ${tone(bs, s.sp, s.nat, i)}" data-val="${i}">${statVal(bs, s.sp, s.nat, i)}</span></div>
       <div class="s2"><button class="step" data-step="${i}" data-dir="-1" title="One point down. Double-click for 0." aria-label="${SLAB[i]} minus">−</button>
       <input type="range" min="0" max="${SP_MAX}" value="${s.sp[i]}" data-sp="${i}" aria-label="${SLAB[i]} Stat Points">
       <button class="step" data-step="${i}" data-dir="1" title="One point up. Double-click for the most allowed (max ${SP_MAX})." aria-label="${SLAB[i]} plus">+</button>
@@ -209,7 +212,7 @@ function updateStatsDom() {
   STATS.forEach((k, i) => {
     $(`[data-sp="${i}"]`).value = s.sp[i];
     const n = $(`[data-spn="${i}"]`); if (document.activeElement !== n) n.value = s.sp[i];
-    $(`[data-val="${i}"]`).textContent = statVal(bs, s.sp, s.nat, i);
+    const v = $(`[data-val="${i}"]`); v.textContent = statVal(bs, s.sp, s.nat, i); v.className = 'val ' + tone(bs, s.sp, s.nat, i);
   });
   const t = $('#sptot'); t.textContent = `${tot} / ${SP_TOTAL} SP`; t.classList.toggle('over', tot > SP_TOTAL);
 }
@@ -274,14 +277,15 @@ function renderPokemon() {
   const onTeam = new Set(team.filter(Boolean).map(t => SP[t.s].dex));
   const list = D.species.filter(e => (v.megas || !e.base) && matchQ(e.n, v.q) && (!v.type || e.t.includes(v.type)) && (!v.hideTeam || !onTeam.has(e.dex)));
   const si = STATS.indexOf(v.sort);
-  const key = v.sort === 'usage' ? e => -(e.u || 0) : v.sort === 'dex' ? e => e.dex : v.sort === 'bst' ? e => -e.bs.reduce((a, b) => a + b) : si >= 0 ? e => -e.bs[si] : null;
+  const key = v.sort === 'usage' ? e => -(e.u || 0) : v.sort === 'dex' ? e => e.dex : v.sort === 'bst' ? e => -e.bs.reduce((a, b) => a + b, 0) : si >= 0 ? e => -e.bs[si] : null;
   list.sort((a, b) => (key ? key(a) - key(b) : 0) || a.n.localeCompare(b.n));
-  const val = e => v.sort === 'dex' ? `#${e.dex}` : v.sort === 'bst' ? e.bs.reduce((a, b) => a + b) : si >= 0 ? e.bs[si] : e.u ? e.u.toFixed(1) + '%' : '—';
+  const bst = e => e.bs.reduce((a, b) => a + b);
+  const val = e => v.sort === 'dex' ? `#${e.dex}` : si >= 0 ? e.bs[si] : bst(e);
   const tile = e => {
     const on = cur && (cur.s === e.id || (e.base && cur.s === e.base && megaOf(cur) === e));
     return `<button class="row${on ? ' on' : ''}${onTeam.has(e.dex) && !on ? ' dim' : ''}" data-pk="${e.id}" title="${esc(e.n)} — ${e.t.join('/')} — ${e.bs.join('/')}">
       <span class="spr s24" style="${sprStyle(e)}"></span><span class="nm">${esc(e.base ? SP[e.base].n : e.n)}${e.base ? `<small class="pr">${esc(e.n.slice(SP[e.base].n.length + 1).replace(/-/g, ' '))}</small>` : ''}</span>
-      <span class="tps">${e.t.map(dot).join('')}</span><span class="num${val(e) === '—' ? ' z' : ''}">${val(e)}</span></button>`;
+      <span class="tps">${e.t.map(dot).join('')}</span><span class="num wide">${val(e)}</span><span class="num${e.u ? '' : ' z'}">${e.u ? e.u.toFixed(1) + '%' : '—'}</span></button>`;
   };
   gridOf('pokemon').innerHTML = !list.length ? '<div class="none">No Pokémon match.</div>'
     : v.group === 'type' ? groups(grouped(list, e => e.t, TYPES), 'pk', tile, cap) : `<div class="tiles pk">${list.map(tile).join('')}</div>`;
@@ -323,18 +327,19 @@ function renderItems() {
 }
 
 /* columns are sized to fit the panel exactly; rows stretch to fill its height; extra columns page sideways */
-const LAY = { pokemon: { min: 225, rowh: 28, cg: 16 }, moves: { min: 310, rowh: 28, cg: 16 }, items: { min: 170, rowh: 28, cg: 16 } };
-const PKVAL = { name: 'Use', usage: 'Use', dex: 'Dex', bst: 'BST', hp: 'HP', atk: 'Atk', def: 'Def', spa: 'SpA', spd: 'SpD', spe: 'Spe' };
+// all three lists share one column grid (so columns start at the same place); items fit two per column
+const COL = 310, CG = 16, ROWH = 28;
+const PKVAL = { name: 'BST', usage: 'BST', dex: 'Dex', bst: 'BST', hp: 'HP', atk: 'Atk', def: 'Def', spa: 'SpA', spd: 'SpD', spe: 'Spe' };
 const HEAD = {
-  pokemon: () => `<span></span><span>Pokémon</span><span>Type</span><span class="num">${PKVAL[view.pokemon.sort]}</span>`,
+  pokemon: () => `<span></span><span>Pokémon</span><span>Type</span><span class="num wide">${PKVAL[view.pokemon.sort]}</span><span class="num">Use</span>`,
   moves: () => '<span></span><span>Move</span><span>Cat</span><span class="num">BP</span><span class="num">Acc</span><span class="num">PP</span><span class="num">Use</span>',
   items: () => '<span></span><span>Item</span><span class="num">Use</span>',
 };
 function layout(p) {
   const el = panel(p); if (el.hidden) return;
-  const g = gridOf(p), L = LAY[p], W = g.clientWidth, H = g.clientHeight - (g.querySelector('.grp') ? 22 : 0);
+  const g = gridOf(p), L = { cg: CG, rowh: ROWH }, W = g.clientWidth, H = g.clientHeight - (g.querySelector('.grp') ? 22 : 0);
   if (W < 10 || H < 10) return;
-  const n = Math.max(1, Math.floor((W + L.cg) / (L.min + L.cg)));
+  const nb = Math.max(1, Math.floor((W + CG) / (COL + CG))), n = p === 'items' ? nb * 2 : nb;
   const colw = Math.floor((W - L.cg * (n - 1)) / n * 100) / 100;
   el.style.setProperty('--colw', colw + 'px'); el.style.setProperty('--cg', L.cg + 'px');
   el.style.setProperty('--rows', Math.max(1, Math.floor(H / L.rowh)));
@@ -466,11 +471,10 @@ function bind() {
     if (e.target.closest('[data-del]')) { team[i] = null; return selectSlot(i); }
     if (e.target.closest('[data-chg]')) return selectSlot(i, mode === 'pokemon' && sel === i ? 'moves' : 'pokemon');
     if (e.target.closest('[data-go]') && team[i]) return selectSlot(i, 'items');
-    if (e.target.closest('[data-abn]') && team[i]) {   // cycle to the next ability
+    if (e.target.closest('[data-abn]') && team[i]) {   // only switch to the next ability: no selecting, no list change
       const ids = SP[team[i].s].ab.map(a => D.abilities[a].id);
       if (ids.length) team[i].ab = ids[(ids.indexOf(team[i].ab) + 1) % ids.length];
-      if (sel !== i) return selectSlot(i);
-      renderTeam(); renderDock(); save(); return;
+      renderTeam(); if (i === sel) renderDock(); save(); return;
     }
     const cm = e.target.closest('[data-cm]');
     if (cm && team[i]) { const k = +cm.dataset.cm, same = sel === i && mode === 'moves' && moveTarget === k; selectSlot(i, 'moves'); moveTarget = same ? null : k; renderTeam(); renderMoves(); return; }
