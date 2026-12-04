@@ -19,8 +19,8 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_LOGIC = Path("/home/nuc1/Documents/Coding Projects/champions_logic")
 FORMAT = "M-D"
-SPECIES_PX = 84
-ITEM_PX = 60
+SPECIES_PX = 56
+ITEM_PX = 40
 CACHE = ROOT / ".cache"
 
 

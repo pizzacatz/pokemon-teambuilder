@@ -383,11 +383,13 @@ function layoutRows() {
   $('#pager').style.visibility = h ? '' : 'hidden';
   if (!h) return;
   if (g.querySelector('.tiles > .tile')) {
-    // as many rows as fit at scale 1, then stretch tiles (up to 1.6x) to use the leftover height
+    // add one more row than fits at full size and shrink every tile (min 75%) so the rows fill the height
     const hdr = g.querySelector('.grp > h4'), gap = 6, bh = BASE_H[tab];
     const avail = g.clientHeight - 16 - (hdr ? hdr.offsetHeight + 8 : 0) - 1;
-    const rows = Math.max(1, Math.floor((avail + gap) / (bh + gap)));
-    const sc = Math.min(1.6, Math.max(1, ((avail - (rows - 1) * gap) / rows) / bh));
+    let rows = Math.max(1, Math.ceil((avail + gap) / (bh + gap)));
+    let sc = avail / (rows * (bh + gap) - gap);
+    if (sc < 0.75) { rows = Math.max(1, rows - 1); sc = 1; }
+    sc = Math.min(1, sc);
     g.style.setProperty('--rows', rows);
     g.style.setProperty('--s', Math.floor(sc * 1000) / 1000);
   }
@@ -396,7 +398,7 @@ function layoutRows() {
 function pageStep() {
   const g = $('#grid'), t = g.querySelector('.tiles > .tile');
   if (!t) return g.clientWidth;
-  const col = t.offsetWidth + 6;
+  const col = t.getBoundingClientRect().width + 6 * (parseFloat(g.style.getPropertyValue('--s')) || 1);
   return Math.max(col, Math.floor((g.clientWidth - 16) / col) * col);
 }
 function updatePager() {
