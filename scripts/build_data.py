@@ -114,7 +114,7 @@ def main() -> None:
         props = json.loads(r["properties"]) if r["properties"] else {}
         flags = [f["flag"] for f in q("select flag from move_flag where move_slug=?", r["slug"])] if has_table(db, "move_flag") else []
         moves.append({
-            "id": r["showdown_id"] or toid(r["name"]), "n": r["name"], "t": r["type"], "c": r["category"][0],
+            "id": r["showdown_id"] or toid(r["name"]), "n": r["name"], "t": r["type"], "c": {"physical": "p", "special": "s", "status": "t"}[r["category"]],
             "bp": r["power"] or (-1 if r["variable_power"] else 0), "acc": r["accuracy"] or 0, "pp": r["pp"],
             "pr": r["priority"], "tg": r["target"], "d": r["short_desc"] or "",
             **({"f": flags} if flags else {}),

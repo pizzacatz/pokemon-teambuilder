@@ -54,9 +54,9 @@ input, select, textarea { font: inherit; color: var(--text); background: var(--f
 /* atlas sprites: --x/--y = cell, --d = display size; atlas is 32 cells wide */
 .spr, .ico { width: var(--d); height: var(--d); flex: none; background-repeat: no-repeat; background-size: calc(32 * var(--d)) auto;
   background-position: calc(var(--x, -99) * var(--d) * -1) calc(var(--y, 0) * var(--d) * -1); }
-.spr { --d: 56px; background-image: url(img/species.webp?v=11); }
+.spr { --d: 56px; background-image: url(img/species.webp?v=12); }
 .spr.s40 { --d: 40px; }
-.ico { --d: 40px; background-image: url(img/items.webp?v=11); }
+.ico { --d: 40px; background-image: url(img/items.webp?v=12); }
 .ico.s24 { --d: 24px; }
 
 /* layout */
