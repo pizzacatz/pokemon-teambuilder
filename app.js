@@ -283,9 +283,9 @@ function renderPokemon() {
   const val = e => v.sort === 'dex' ? `#${e.dex}` : si >= 0 ? e.bs[si] : bst(e);
   const tile = e => {
     const on = cur && (cur.s === e.id || (e.base && cur.s === e.base && megaOf(cur) === e));
-    return `<button class="row${on ? ' on' : ''}${onTeam.has(e.dex) && !on ? ' dim' : ''}" data-pk="${e.id}" title="${esc(e.n)} — ${e.t.join('/')} — ${e.bs.join('/')}">
+    return `<button class="row${on ? ' on' : ''}${onTeam.has(e.dex) && !on ? ' dim' : ''}" data-pk="${e.id}" title="${esc(e.n)} — ${e.t.join('/')} — ${e.bs.join('/')}\n${e.u ? e.u + '% usage' : 'No recorded usage'}">
       <span class="spr s24" style="${sprStyle(e)}"></span><span class="nm">${esc(e.base ? SP[e.base].n : e.n)}${e.base ? `<small class="pr">${esc(e.n.slice(SP[e.base].n.length + 1).replace(/-/g, ' '))}</small>` : ''}</span>
-      <span class="tps">${e.t.map(dot).join('')}</span><span class="num wide">${val(e)}</span><span class="num${e.u ? '' : ' z'}">${e.u ? e.u.toFixed(1) + '%' : '—'}</span></button>`;
+      <span class="tps">${e.t.map(dot).join('')}</span><span class="num wide">${val(e)}</span></button>`;
   };
   gridOf('pokemon').innerHTML = !list.length ? '<div class="none">No Pokémon match.</div>'
     : v.group === 'type' ? groups(grouped(list, e => e.t, TYPES), 'pk', tile, cap) : `<div class="tiles pk">${list.map(tile).join('')}</div>`;
@@ -300,9 +300,8 @@ function renderMoves() {
   const keyf = { usage: m => -(uses[m.i] || 0), name: () => 0, bp: m => -(m.bp < 0 ? 0.5 : m.bp), acc: m => -(m.acc || 101), pr: m => -m.pr, pp: m => -m.pp }[v.sort];
   list.sort((a, b) => keyf(a) - keyf(b) || a.n.localeCompare(b.n));
   const tile = m => { const p = uses[m.i];
-    return `<button class="row${chosen.has(m.id) ? ' on' : ''}" data-mv="${m.id}" title="${esc(m.d)}">${dot(m.t)}<span class="nm">${esc(m.n)}${m.pr ? `<small class="pr">${m.pr > 0 ? '+' : ''}${m.pr}</small>` : ''}</span>
-      <span class="ct">${m.c === 't' ? 'Status' : CATN[m.c].slice(0, 4)}</span><span class="num">${m.bp > 0 ? m.bp : m.bp < 0 ? 'var' : '—'}</span><span class="num">${m.acc ? m.acc : '—'}</span><span class="num">${m.pp}</span>
-      <span class="num use${p ? '' : ' z'}">${p ? p + '%' : '—'}</span></button>`; };
+    return `<button class="row${chosen.has(m.id) ? ' on' : ''}" data-mv="${m.id}" title="${p ? p + '% of ' + esc(SP[s.s].n) + ' sets use this' : 'No recorded usage'}\n${esc(m.d)}">${dot(m.t)}<span class="nm">${esc(m.n)}${m.pr ? `<small class="pr">${m.pr > 0 ? '+' : ''}${m.pr}</small>` : ''}</span>
+      <span class="ct">${m.c === 't' ? 'Status' : CATN[m.c].slice(0, 4)}</span><span class="num">${m.bp > 0 ? m.bp : m.bp < 0 ? 'var' : '—'}</span><span class="num">${m.acc ? m.acc : '—'}</span><span class="num">${m.pp}</span></button>`; };
   gridOf('moves').innerHTML = !list.length ? '<div class="none">No moves match.</div>'
     : v.group === 'type' ? groups(grouped(list, m => m.t, TYPES), 'mv', tile, cap)
     : v.group === 'cat' ? groups(grouped(list, m => m.c, ['p', 's', 't']), 'mv', tile, k => CATN[k])
@@ -318,8 +317,8 @@ function renderItems() {
   const sc = it => uses ? (uses[it.i] || 0) * 1000 + it.u : it.u;
   list.sort((a, b) => (v.sort === 'usage' ? sc(b) - sc(a) : 0) || a.n.localeCompare(b.n));
   const tile = it => { const p = uses ? uses[it.i] : null, h = held.get(it.id);
-    return `<button class="row${s.item === it.id ? ' on' : ''}${h != null ? ' dim' : ''}" data-it="${it.id}" title="${esc(it.d)}${h != null ? `\n(held by ${SP[team[h].s].n})` : ''}">
-      <span class="ico s28" style="${icoStyle(it)}"></span><span class="nm">${esc(it.n)}${h != null ? `<small class="pr">on ${esc(SP[team[h].s].n)}</small>` : ''}</span><span class="num use${p ? '' : ' z'}">${p ? p + '%' : '—'}</span></button>`; };
+    return `<button class="row${s.item === it.id ? ' on' : ''}${h != null ? ' dim' : ''}" data-it="${it.id}" title="${p ? p + '% of ' + esc(SP[s.s].n) + ' sets hold this' : 'No recorded usage'}\n${esc(it.d)}${h != null ? `\n(held by ${SP[team[h].s].n})` : ''}">
+      <span class="ico s28" style="${icoStyle(it)}"></span><span class="nm">${esc(it.n)}${h != null ? `<small class="pr">on ${esc(SP[team[h].s].n)}</small>` : ''}</span></button>`; };
   const order = ['Mega Stone', 'Berry', 'Power Boost', 'Stat Boost', 'Defense', 'Recovery', 'Effect Extend', 'Consumable', 'Other', 'Held'];
   gridOf('items').innerHTML = !list.length ? '<div class="none">No items match.</div>'
     : v.group === 'cat' ? groups(grouped(list, it => it.cat, order), 'it', tile, esc) : `<div class="tiles it">${list.map(tile).join('')}</div>`;
@@ -328,12 +327,12 @@ function renderItems() {
 
 /* columns are sized to fit the panel exactly; rows stretch to fill its height; extra columns page sideways */
 // all three lists share one column grid (so columns start at the same place); items fit two per column
-const COL = 310, CG = 16, ROWH = 28;
+const COL = 300, CG = 16, ROWH = 28;
 const PKVAL = { name: 'BST', usage: 'BST', dex: 'Dex', bst: 'BST', hp: 'HP', atk: 'Atk', def: 'Def', spa: 'SpA', spd: 'SpD', spe: 'Spe' };
 const HEAD = {
-  pokemon: () => `<span></span><span>Pokémon</span><span>Type</span><span class="num wide">${PKVAL[view.pokemon.sort]}</span><span class="num">Use</span>`,
-  moves: () => '<span></span><span>Move</span><span>Cat</span><span class="num">BP</span><span class="num">Acc</span><span class="num">PP</span><span class="num">Use</span>',
-  items: () => '<span></span><span>Item</span><span class="num">Use</span>',
+  pokemon: () => `<span></span><span>Pokémon</span><span>Type</span><span class="num wide">${PKVAL[view.pokemon.sort]}</span>`,
+  moves: () => '<span></span><span>Move</span><span>Cat</span><span class="num">BP</span><span class="num">Acc</span><span class="num">PP</span>',
+  items: () => '<span></span><span>Item</span>',
 };
 function layout(p) {
   const el = panel(p); if (el.hidden) return;

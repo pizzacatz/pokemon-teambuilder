@@ -41,9 +41,9 @@ input, select, textarea { font: inherit; color: var(--text); background: var(--i
 /* atlas sprites: --x/--y = cell, --d = display size; atlas is 32 cells wide */
 .spr, .ico { display: inline-block; width: var(--d); height: var(--d); flex: none; background-repeat: no-repeat; background-size: calc(32 * var(--d)) auto;
   background-position: calc(var(--x, -99) * var(--d) * -1) calc(var(--y, 0) * var(--d) * -1); }
-.spr { --d: 56px; background-image: url(img/species.webp?v=18); }
+.spr { --d: 56px; background-image: url(img/species.webp?v=19); }
 .spr.s52 { --d: 52px; }
-.ico { --d: 40px; background-image: url(img/items.webp?v=18); }
+.ico { --d: 40px; background-image: url(img/items.webp?v=19); }
 .ico.s28 { --d: 24px; } .ico.s16 { --d: 16px; }
 .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; }
 .ty { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--dim); text-transform: capitalize; }
@@ -131,9 +131,9 @@ body.dragging-slot, body.dragging-slot * { cursor: grabbing !important; user-sel
 .grp > .tiles { flex: 1; min-height: 0; height: auto; }
 .tiles > * { scroll-snap-align: start; }
 .row { display: grid; align-items: center; gap: 6px; padding: 0 8px; border-radius: 6px; text-align: left; min-width: 0; overflow: hidden; }
-.pk .row, .colhead.pk > div { grid-template-columns: 24px minmax(0, 1fr) 42px 94px 50px; }   /* same edges as the moves table */
-.mv .row, .colhead.mv > div { grid-template-columns: 24px minmax(0, 1fr) 42px 30px 30px 22px 50px; }
-.it .row, .colhead.it > div { grid-template-columns: 24px minmax(0, 1fr) 40px; gap: 5px; }   /* two item columns per list column */
+.pk .row, .colhead.pk > div { grid-template-columns: 24px minmax(0, 1fr) 42px 94px; }   /* same edges as the moves table */
+.mv .row, .colhead.mv > div { grid-template-columns: 24px minmax(0, 1fr) 42px 30px 30px 22px; }
+.it .row, .colhead.it > div { grid-template-columns: 24px minmax(0, 1fr); }   /* two item columns per list column */
 .row:hover { background: var(--hover); }
 .row.on { background: var(--accent-soft); }
 .row.on .nm { color: var(--accent); font-weight: 600; }
