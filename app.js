@@ -188,10 +188,10 @@ function status(i) {
 function renderTeam() {
   $('#team').innerHTML = team.map((s, i) => {
     const cls = `card${i === sel ? ' sel' : ''}`;
-    if (!s) return `<div class="${cls} empty" data-slot="${i}"><span>+ Add Pokémon</span></div>`;
+    if (!s) return `<div class="${cls} empty" data-slot="${i}" tabindex="0" aria-label="Slot ${i + 1}: add a Pokémon"><span>+ Add Pokémon</span></div>`;
     const e = shown(s), mega = megaOf(s), u = usageOf(s), it = s.item && IT[s.item], st = status(i);
     const tip = [mega ? `Mega Evolves into ${mega.n}` : '', u.src ? `Suggested set from ${u.src}` : '', 'Drag to reorder'].filter(Boolean).join('\n');
-    return `<div class="${cls}" data-slot="${i}" title="${esc(tip)}">
+    return `<div class="${cls}" data-slot="${i}" tabindex="0" aria-label="Slot ${i + 1}: ${esc(SP[s.s].n)}" title="${esc(tip)}">
       <div class="ctop"><div class="cid"><button class="cspr" data-chg="${i}" title="Change Pokémon"><span class="spr s52" style="${sprStyle(e)}"></span></button>
         <div class="cinfo"><span class="cname">${esc(SP[s.s].n)}${mega ? ' <small>Mega</small>' : ''}</span><span class="tys">${e.t.map(ty).join('')}</span>
         <button class="cline${i === sel && mode === 'items' ? ' target' : ''}" data-go="items" title="Show all items">${it ? `<span class="ico s16" style="${icoStyle(it)}"></span><span>${esc(it.n)}</span>` : '<em>No item</em>'}<span class="aff">${ic('right')}</span></button>
@@ -305,13 +305,13 @@ function renderPokemon() {
   const val = e => v.sort === 'dex' ? `#${e.dex}` : si >= 0 ? e.bs[si] : bst(e);
   const tile = e => {
     const on = cur && (cur.s === e.id || (e.base && cur.s === e.base && megaOf(cur) === e));
-    return `<button class="row${on ? ' on' : ''}${onTeam.has(e.dex) && !on ? ' dim' : ''}" data-pk="${e.id}" title="${esc(e.n)} — ${e.t.join('/')} — ${e.bs.join('/')}">
+    return `<button tabindex="-1" class="row${on ? ' on' : ''}${onTeam.has(e.dex) && !on ? ' dim' : ''}" data-pk="${e.id}" title="${esc(e.n)} — ${e.t.join('/')} — ${e.bs.join('/')}">
       <span class="spr s24" style="${sprStyle(e)}"></span><span class="nm">${esc(e.base ? SP[e.base].n : e.n)}${e.base ? `<small class="pr">${esc(e.n.slice(SP[e.base].n.length + 1).replace(/-/g, ' '))}</small>` : ''}</span>
       <span class="tps">${e.t.map(dot).join('')}</span><span class="num">${val(e)}</span><span></span></button>`;
   };
   gridOf('pokemon').innerHTML = !list.length ? '<div class="none">No Pokémon match.</div>'
     : v.group === 'type' ? groups(grouped(list, e => e.t, TYPES), 'pk', tile, cap) : `<div class="tiles pk">${list.map(tile).join('')}</div>`;
-  $('.sub', panel('pokemon')).textContent = `for slot ${sel + 1} · one click adds the most-used set`;
+  $('.sub', panel('pokemon')).textContent = `for slot ${sel + 1}`;
   layout('pokemon');
 }
 function renderMoves() {
@@ -322,13 +322,13 @@ function renderMoves() {
   const keyf = { usage: m => -(uses[m.i] || 0), name: () => 0, bp: m => -(m.bp < 0 ? 0.5 : m.bp), acc: m => -(m.acc || 101), pr: m => -m.pr }[v.sort] || (() => 0);
   list.sort((a, b) => keyf(a) - keyf(b) || a.n.localeCompare(b.n));
   const tile = m => { const p = uses[m.i];
-    return `<button class="row${chosen.has(m.id) ? ' on' : ''}${p ? '' : ' unused'}" data-mv="${m.id}" title="${cap(m.t)} · ${CATN[m.c]}\n${esc(m.d)}">${dot(m.t)}<span class="nm">${esc(m.n)}${m.pr ? `<small class="pr">${m.pr > 0 ? '+' : ''}${m.pr}</small>` : ''}</span>
-      <span class="ct tyn">${cap(m.t)}</span><span class="ct">${m.c === 't' ? 'Status' : CATN[m.c].slice(0, 4)}</span><span class="num">${m.bp > 0 ? m.bp : m.bp < 0 ? 'var' : '—'}</span><span class="num">${m.acc ? m.acc : '—'}</span></button>`; };
+    return `<button tabindex="-1" class="row${chosen.has(m.id) ? ' on' : ''}${p ? '' : ' unused'}" data-mv="${m.id}" title="${cap(m.t)} · ${CATN[m.c]}${m.acc ? '' : ' · no accuracy check'}\n${esc(m.d)}">${dot(m.t)}<span class="nm">${esc(m.n)}${m.pr ? `<small class="pr">${m.pr > 0 ? '+' : ''}${m.pr}</small>` : ''}</span>
+      <span class="ct tyn">${cap(m.t)}</span><span class="ct">${m.c === 't' ? 'Status' : CATN[m.c].slice(0, 4)}</span><span class="num${m.bp ? '' : ' z'}">${m.bp > 0 ? m.bp : m.bp < 0 ? 'var' : '—'}</span><span class="num${m.acc ? '' : ' z'}">${m.acc ? m.acc : '—'}</span></button>`; };
   gridOf('moves').innerHTML = !list.length ? '<div class="none">No moves match.</div>'
     : v.group === 'type' ? groups(grouped(list, m => m.t, TYPES), 'mv', tile, cap)
     : v.group === 'cat' ? groups(grouped(list, m => m.c, ['p', 's', 't']), 'mv', tile, k => CATN[k])
     : `<div class="tiles mv">${list.map(tile).join('')}</div>`;
-  $('.sub', panel('moves')).textContent = moveTarget != null ? `next click replaces ${s.moves[moveTarget] ? MV[s.moves[moveTarget]].n : 'move ' + (moveTarget + 1)}` : 'one click swaps a move in';
+  $('.sub', panel('moves')).textContent = moveTarget != null ? `next click replaces ${s.moves[moveTarget] ? MV[s.moves[moveTarget]].n : 'move ' + (moveTarget + 1)}` : '';
   layout('moves');
 }
 function renderItems() {
@@ -339,7 +339,7 @@ function renderItems() {
   const sc = it => uses ? (uses[it.i] || 0) * 1000 + it.u : it.u;
   list.sort((a, b) => (v.sort === 'usage' ? sc(b) - sc(a) : 0) || a.n.localeCompare(b.n));
   const tile = it => { const p = uses ? uses[it.i] : null, h = held.get(it.id);
-    return `<button class="row${s.item === it.id ? ' on' : ''}${h != null ? ' dim' : ''}${uses && !p ? ' unused' : ''}" data-it="${it.id}" title="${esc(it.d)}${h != null ? `\n(held by ${SP[team[h].s].n})` : ''}">
+    return `<button tabindex="-1" class="row${s.item === it.id ? ' on' : ''}${h != null ? ' dim' : ''}${uses && !p ? ' unused' : ''}" data-it="${it.id}" title="${esc(it.d)}${h != null ? `\n(held by ${SP[team[h].s].n})` : ''}">
       <span class="ico s28" style="${icoStyle(it)}"></span><span class="nm">${esc(it.n)}${h != null ? `<small class="pr">on ${esc(SP[team[h].s].n)}</small>` : ''}</span></button>`; };
   const order = ['Mega Stone', 'Berry', 'Power Boost', 'Stat Boost', 'Defense', 'Recovery', 'Effect Extend', 'Consumable', 'Other', 'Held'];
   gridOf('items').innerHTML = !list.length ? '<div class="none">No items match.</div>'
@@ -353,7 +353,7 @@ const COL = 300, CG = 28, ROWH = 28;
 const PKVAL = { name: 'BST', usage: 'BST', dex: 'Dex', bst: 'BST', hp: 'HP', atk: 'Atk', def: 'Def', spa: 'SpA', spd: 'SpD', spe: 'Spe' };
 const HEAD = {
   pokemon: () => `<span></span><span>Pokémon</span><span>Type</span><span class="num">${PKVAL[view.pokemon.sort]}</span><span></span>`,
-  moves: () => '<span></span><span>Move</span><span class="tyn">Type</span><span>Cat</span><span class="num">BP</span><span class="num">Acc</span>',
+  moves: () => '<span></span><span>Move</span><span class="tyn">Type</span><span>Cat</span><span class="num">BP</span><span class="num" title="A dash means the move does not check accuracy">Acc</span>',
   items: () => '<span></span><span>Item</span>',
 };
 function layout(p) {
@@ -365,6 +365,7 @@ function layout(p) {
   el.style.setProperty('--colw', colw + 'px'); el.style.setProperty('--cg', L.cg + 'px');
   el.style.setProperty('--rows', Math.max(1, Math.floor(H / L.rowh)));
   el._step = colw + L.cg; el._n = n;
+  const r0 = $('.row', g); if (r0) r0.tabIndex = 0;   // one tab stop per list; arrow keys move between rows
   el.classList.toggle('roomy', colw >= 380);   // enough width to spell out move types
   // one header per column that actually holds rows (never above empty space)
   const ch = $('.colhead', el), rows = Math.max(1, Math.floor(H / L.rowh)),
@@ -517,6 +518,11 @@ function bind() {
     if (cm && team[i]) { const k = +cm.dataset.cm, same = sel === i && mode === 'moves' && moveTarget === k; selectSlot(i, 'moves'); moveTarget = same ? null : k; renderTeam(); renderMoves(); return; }
     selectSlot(i);
   });
+  rail.addEventListener('keydown', e => {
+    if (!e.target.matches('.card') || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault(); const i = +e.target.dataset.slot; selectSlot(i);
+    const c = $(`.card[data-slot="${i}"]`); if (c) c.focus();
+  });
   rail.addEventListener('contextmenu', e => {
     const cm = e.target.closest('[data-cm]'), card = e.target.closest('[data-slot]'); if (!cm || !card || !team[+card.dataset.slot]) return;
     e.preventDefault(); snap(); team[+card.dataset.slot].moves[+cm.dataset.cm] = null; selectSlot(+card.dataset.slot, 'moves');
@@ -531,9 +537,19 @@ function bind() {
     const md = e.target.closest('[data-mode]');
     if (md) return selectSlot(sel, md.dataset.mode);
     const t = e.target.closest('[data-pk],[data-mv],[data-it]'); if (!t) return;
+    const kb = e.detail === 0, key = t.dataset.pk ? `[data-pk="${t.dataset.pk}"]` : t.dataset.mv ? `[data-mv="${t.dataset.mv}"]` : `[data-it="${t.dataset.it}"]`;
     if (t.dataset.pk) pickPokemon(t.dataset.pk);
     else if (t.dataset.mv) pickMove(t.dataset.mv);
     else pickItem(t.dataset.it);
+    if (kb) { const r = $(`.panel:not([hidden]) .grid ${key}`) || $('.panel:not([hidden]) .grid .row'); if (r) r.focus(); }   // keyboard users keep their place
+  });
+  lists.addEventListener('keydown', e => {
+    const r = e.target.closest('.grid .row'); if (!r) return;
+    const d = { ArrowDown: 1, ArrowUp: -1, ArrowRight: 'c', ArrowLeft: 'c' }[e.key]; if (!d) return;
+    const p = r.closest('.panel'), rows = [...p.querySelectorAll('.grid .row')];
+    const per = parseInt(getComputedStyle(p).getPropertyValue('--rows')) || 1;
+    const to = rows[rows.indexOf(r) + (d === 'c' ? (e.key === 'ArrowRight' ? per : -per) : d)];
+    e.preventDefault(); if (to) to.focus();
   });
   const rerender = p => { gridOf(p).scrollLeft = 0; RENDER[p](); };
   lists.addEventListener('change', e => {
