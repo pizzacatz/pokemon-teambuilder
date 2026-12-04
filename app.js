@@ -20,16 +20,8 @@ const view = {
 };
 
 /* ---------- data helpers ---------- */
-const sprStyle = e => {
-  if (!e || e.sp < 0) return '';
-  const c = D.cols, px = D.spx;
-  return `background-position:-${(e.sp % c) * px}px -${Math.floor(e.sp / c) * px}px`;
-};
-const icoStyle = it => {
-  if (!it || it.sp < 0) return '';
-  const c = D.cols, px = D.ipx;
-  return `background-position:-${(it.sp % c) * px}px -${Math.floor(it.sp / c) * px}px`;
-};
+const cell = e => (!e || e.sp < 0) ? '' : `--x:${e.sp % D.cols};--y:${Math.floor(e.sp / D.cols)}`;
+const sprStyle = cell, icoStyle = cell;
 const megaOf = slot => {
   if (!slot || !slot.item) return null;
   const it = IT[slot.item];
@@ -384,16 +376,20 @@ function renderGrid() {
 }
 
 /* rows per column = as many tiles as fit the visible height; columns overflow sideways */
+const BASE_H = { pokemon: 98, moves: 48, items: 46 };   // tile heights at scale 1 (style.css)
 function layoutRows() {
   const g = $('#grid'), h = tab !== 'paste';
   g.classList.toggle('h', h);
   $('#pager').style.visibility = h ? '' : 'hidden';
   if (!h) return;
-  const t = g.querySelector('.tiles > .tile');
-  if (t) {
-    const hdr = g.querySelector('.grp > h4');
-    const avail = g.clientHeight - 16 - (hdr ? hdr.offsetHeight + 8 : 0);
-    g.style.setProperty('--rows', Math.max(1, Math.floor((avail + 6) / (t.offsetHeight + 6))));
+  if (g.querySelector('.tiles > .tile')) {
+    // as many rows as fit at scale 1, then stretch tiles (up to 1.6x) to use the leftover height
+    const hdr = g.querySelector('.grp > h4'), gap = 6, bh = BASE_H[tab];
+    const avail = g.clientHeight - 16 - (hdr ? hdr.offsetHeight + 8 : 0) - 1;
+    const rows = Math.max(1, Math.floor((avail + gap) / (bh + gap)));
+    const sc = Math.min(1.6, Math.max(1, ((avail - (rows - 1) * gap) / rows) / bh));
+    g.style.setProperty('--rows', rows);
+    g.style.setProperty('--s', Math.floor(sc * 1000) / 1000);
   }
   updatePager();
 }
