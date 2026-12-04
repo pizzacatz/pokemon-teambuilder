@@ -184,27 +184,27 @@ function renderTeam() {
 function renderDock() {
   const s = team[sel], el = $('#dock');
   el.classList.toggle('empty', !s);
-  if (!s) { el.innerHTML = `Slot ${sel + 1} is empty. Click a Pokémon above: one click adds its most-used set.`; return; }
+  if (!s) { el.innerHTML = `Slot ${sel + 1} is empty. Click a Pokémon in the list: one click adds its most-used set.`; return; }
   const base = SP[s.s], e = shown(s), u = usageOf(s), bs = e.bs, al = AL[s.nat], up = al && al[1], dn = al && al[2], tot = spTotal(s.sp);
   const uab = Object.fromEntries((u.ua || []).map(([i, p]) => [D.abilities[i].id, p]));
   const iss = issues(sel);
   const natOpt = D.aligns.map(([n, r, l]) => `<option value="${n}"${n === s.nat ? ' selected' : ''}>${n}${r ? ` (+${SLAB[STATS.indexOf(r)]} −${SLAB[STATS.indexOf(l)]})` : ' (neutral)'}</option>`).join('');
-  let h = `<div class="dhead"><b>${esc(base.n)}</b><span class="dl">Ability</span><span class="abil">${base.ab.map(i => D.abilities[i]).map(a =>
-    `<button class="${a.id === s.ab ? 'on' : ''}" data-ab="${a.id}" title="${esc(a.d)}">${esc(a.n)}${uab[a.id] != null ? ` <small>${uab[a.id]}%</small>` : ''}</button>`).join('')}</span>
-    <span class="dl">Alignment</span><label class="pick"><select data-natsel aria-label="Stat Alignment">${natOpt}</select></label>
-    <span class="diss" title="${esc(iss.join('\n'))}">${iss.length ? ic('warn') + esc(iss[0]) + (iss.length > 1 ? ` (+${iss.length - 1})` : '') : ''}</span>
-    <span class="sptotal${tot > SP_TOTAL ? ' over' : ''}" id="sptot">${tot} / ${SP_TOTAL} SP</span></div><div class="sgrid">`;
+  let h = `<h2 class="dname">${esc(base.n)}</h2>
+    <div class="lab"><span>Ability</span></div><div class="abil">${base.ab.map(i => D.abilities[i]).map(a =>
+    `<button class="${a.id === s.ab ? 'on' : ''}" data-ab="${a.id}" title="${esc(a.d)}"><span>${esc(a.n)}</span>${uab[a.id] != null ? `<small>${uab[a.id]}%</small>` : ''}</button>`).join('')}</div>
+    <div class="lab"><span>Stat Alignment</span></div><label class="pick wide"><select data-natsel aria-label="Stat Alignment">${natOpt}</select></label>
+    <div class="lab"><span>Stat Points</span><span class="sptotal${tot > SP_TOTAL ? ' over' : ''}" id="sptot">${tot} / ${SP_TOTAL} SP</span></div><div class="sgrid">`;
   STATS.forEach((k, i) => {
     const cls = k === up ? ' up' : k === dn ? ' dn' : '';
     h += `<div class="scell"><div class="s1"><span class="sl${cls}" title="Base ${bs[i]}">${SLAB[i]}</span>
       ${i ? `<button class="tg up${k === up ? ' on' : ''}" data-up="${k}" title="Raise ${SLAB[i]} (×1.1)" aria-label="Raise ${SLAB[i]}" aria-pressed="${k === up}">▲</button><button class="tg dn${k === dn ? ' on' : ''}" data-dn="${k}" title="Lower ${SLAB[i]} (×0.9)" aria-label="Lower ${SLAB[i]}" aria-pressed="${k === dn}">▼</button>` : ''}
-      <span class="val${cls}" data-val="${i}">${statVal(bs, s.sp, s.nat, i)}</span></div>
+      <span class="base">base ${bs[i]}</span><span class="val${cls}" data-val="${i}">${statVal(bs, s.sp, s.nat, i)}</span></div>
       <div class="s2"><button class="step" data-step="${i}" data-dir="-1" title="One point down. Double-click for 0." aria-label="${SLAB[i]} minus">−</button>
       <input type="range" min="0" max="${SP_MAX}" value="${s.sp[i]}" data-sp="${i}" aria-label="${SLAB[i]} Stat Points">
       <button class="step" data-step="${i}" data-dir="1" title="One point up. Double-click for the most allowed (max ${SP_MAX})." aria-label="${SLAB[i]} plus">+</button>
       <input type="number" min="0" max="${SP_MAX}" value="${s.sp[i]}" data-spn="${i}" aria-label="${SLAB[i]} Stat Points value"></div></div>`;
   });
-  el.innerHTML = h + '</div>';
+  el.innerHTML = h + '</div>' + (iss.length ? `<div class="issues">${iss.map(x => `<div>${ic('warn')} ${esc(x)}</div>`).join('')}</div>` : '');
 }
 function updateStatsDom() {
   const s = team[sel]; if (!s) return;
@@ -279,12 +279,12 @@ function renderPokemon() {
   const si = STATS.indexOf(v.sort);
   const key = v.sort === 'usage' ? e => -(e.u || 0) : v.sort === 'dex' ? e => e.dex : v.sort === 'bst' ? e => -e.bs.reduce((a, b) => a + b) : si >= 0 ? e => -e.bs[si] : null;
   list.sort((a, b) => (key ? key(a) - key(b) : 0) || a.n.localeCompare(b.n));
-  const badge = e => v.sort === 'dex' ? `#${e.dex}` : v.sort === 'bst' ? e.bs.reduce((a, b) => a + b) : si >= 0 ? e.bs[si] : e.u ? e.u.toFixed(1) + '%' : '';
+  const val = e => v.sort === 'dex' ? `#${e.dex}` : v.sort === 'bst' ? e.bs.reduce((a, b) => a + b) : si >= 0 ? e.bs[si] : e.u ? e.u.toFixed(1) + '%' : '—';
   const tile = e => {
     const on = cur && (cur.s === e.id || (e.base && cur.s === e.base && megaOf(cur) === e));
-    return `<button class="tile${on ? ' on' : ''}${onTeam.has(e.dex) && !on ? ' dim' : ''}" data-pk="${e.id}" title="${esc(e.n)} — ${e.t.join('/')} — ${e.bs.join('/')}">
-      <span class="badge">${badge(e)}</span><span class="spr" style="${sprStyle(e)}"></span><span class="nm">${esc(e.base ? SP[e.base].n : e.n)}</span>
-      ${e.base ? `<span class="mg">${esc(e.n.slice(SP[e.base].n.length + 1).replace(/-/g, ' '))}</span>` : ''}<span class="tps">${e.t.map(dot).join('')}</span></button>`;
+    return `<button class="row${on ? ' on' : ''}${onTeam.has(e.dex) && !on ? ' dim' : ''}" data-pk="${e.id}" title="${esc(e.n)} — ${e.t.join('/')} — ${e.bs.join('/')}">
+      <span class="spr s24" style="${sprStyle(e)}"></span><span class="nm">${esc(e.base ? SP[e.base].n : e.n)}${e.base ? `<small class="pr">${esc(e.n.slice(SP[e.base].n.length + 1).replace(/-/g, ' '))}</small>` : ''}</span>
+      <span class="tps">${e.t.map(dot).join('')}</span><span class="num${val(e) === '—' ? ' z' : ''}">${val(e)}</span></button>`;
   };
   gridOf('pokemon').innerHTML = !list.length ? '<div class="none">No Pokémon match.</div>'
     : v.group === 'type' ? groups(grouped(list, e => e.t, TYPES), 'pk', tile, cap) : `<div class="tiles pk">${list.map(tile).join('')}</div>`;
@@ -326,9 +326,13 @@ function renderItems() {
 }
 
 /* columns are sized to fit the panel exactly; rows stretch to fill its height; extra columns page sideways */
-const LAY = { pokemon: { min: 80, rowh: 90, cg: 4 }, moves: { min: 290, rowh: 27, cg: 16 }, items: { min: 185, rowh: 29, cg: 12 } };
-const HEAD = { moves: '<span></span><span>Move</span><span>Cat</span><span class="num">BP</span><span class="num">Acc</span><span class="num">PP</span><span class="num">Use</span>',
-  items: '<span></span><span>Item</span><span class="num">Use</span>' };
+const LAY = { pokemon: { min: 225, rowh: 28, cg: 16 }, moves: { min: 300, rowh: 28, cg: 16 }, items: { min: 170, rowh: 28, cg: 16 } };
+const PKVAL = { name: 'Use', usage: 'Use', dex: 'Dex', bst: 'BST', hp: 'HP', atk: 'Atk', def: 'Def', spa: 'SpA', spd: 'SpD', spe: 'Spe' };
+const HEAD = {
+  pokemon: () => `<span></span><span>Pokémon</span><span>Type</span><span class="num">${PKVAL[view.pokemon.sort]}</span>`,
+  moves: () => '<span></span><span>Move</span><span>Cat</span><span class="num">BP</span><span class="num">Acc</span><span class="num">PP</span><span class="num">Use</span>',
+  items: () => '<span></span><span>Item</span><span class="num">Use</span>',
+};
 function layout(p) {
   const el = panel(p); if (el.hidden) return;
   const g = gridOf(p), L = LAY[p], W = g.clientWidth, H = g.clientHeight - (g.querySelector('.grp') ? 22 : 0);
@@ -338,8 +342,11 @@ function layout(p) {
   el.style.setProperty('--colw', colw + 'px'); el.style.setProperty('--cg', L.cg + 'px');
   el.style.setProperty('--rows', Math.max(1, Math.floor(H / L.rowh)));
   el._step = colw + L.cg; el._n = n;
-  const ch = $('.colhead', el);
-  if (ch && ch._n !== n) { ch._n = n; ch.innerHTML = Array(n).fill(`<div>${HEAD[p]}</div>`).join(''); }
+  // one header per column that actually holds rows (never above empty space)
+  const ch = $('.colhead', el), rows = Math.max(1, Math.floor(H / L.rowh)),
+    filled = Math.min(n, [...g.querySelectorAll('.tiles')].reduce((t, x) => t + Math.ceil(x.childElementCount / rows), 0));
+  const hh = HEAD[p](), key = filled + hh;
+  if (ch._k !== key) { ch._k = key; ch.innerHTML = Array(filled).fill(`<div>${hh}</div>`).join(''); }
   updatePager(p);
 }
 function pageInfo(p) {
@@ -496,7 +503,7 @@ function bind() {
   lists.addEventListener('keydown', e => {
     if (!e.target.classList.contains('q')) return;
     const p = e.target.closest('.panel');
-    if (e.key === 'Enter') { const f = $('.grid .tile:not(.dim), .grid .row:not(.dim)', p) || $('.grid .tile, .grid .row', p); if (f) f.click(); }
+    if (e.key === 'Enter') { const f = $('.grid .row:not(.dim)', p) || $('.grid .row', p); if (f) f.click(); }
     if (e.key === 'Escape') { view[p.dataset.p].q = ''; e.target.value = ''; e.target.blur(); rerender(p.dataset.p); }
   });
   document.querySelectorAll('.panel').forEach(el => {

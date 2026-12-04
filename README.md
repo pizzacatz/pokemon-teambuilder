@@ -9,12 +9,12 @@ Live: <https://pizzacatz.github.io/pokemon-teambuilder/>
   complete and legal, or a yellow warning when something is missing or illegal. Drag cards to reorder them.
 - **One click adds a complete Pokémon.** Picking a Pokémon fills the most common build (ability, item, Stat Points, alignment, four moves)
   from Smogon usage stats. Respects Item Clause. Mega tiles pick the base Pokémon plus its Mega Stone.
-- **One full list at a time**: all Pokémon, all of a Pokémon's moves, or all items, sized to fit the screen (moves and items normally fit on one page).
+- **One full list at a time**, all in the same row style and text size: all Pokémon, all of a Pokémon's moves, or all items, sized to fit the screen (moves and items normally fit on one page).
   Switch with the Pokémon / Moves / Items buttons or by clicking the sprite, a move or the item on a card.
 - **One-click swaps.** A new move fills an empty slot, else replaces the least-used move you did not pick yourself.
   Click a move on the card first to choose which one is replaced.
 - Sort moves by usage, name, power, accuracy, priority or PP; group by type or category; filter by type or category. Items sort by usage or name and group by category.
-- **Compact stat strip**: ability, Stat Alignment and six Stat Point controls (66 total / 32 per stat) with − / + buttons
+- **Set panel on the right**: ability, Stat Alignment and six Stat Point controls (66 total / 32 per stat) with − / + buttons
   (click for one point, double-click for 0 or the maximum) and raise/lower toggles.
 - **Saved teams**: name and save teams in this browser, then load or delete them from the Teams button.
 - Import/export Showdown pastes, share links, and auto-save to localStorage.
