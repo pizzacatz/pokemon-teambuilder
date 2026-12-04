@@ -18,6 +18,7 @@ Live: <https://pizzacatz.github.io/pokemon-teambuilder/>
   double-click for 0 or the maximum) and an up and a down arrow per stat that set the Stat Alignment.
   Raised stats show green and lowered stats red, on the panel and on the team cards.
 - Click the ability on a team card to switch to the Pokémon's next ability.
+- **Undo**: every change can be taken back with Ctrl+Z, and replacing or removing something shows an Undo button.
 - **Saved teams**: name and save teams in this browser, then load or delete them from the Teams button.
 - Import/export Showdown pastes, share links, and auto-save to localStorage.
 - Lists fill each column top to bottom and turn sideways in whole pages: use the first / previous / next / last buttons, the mouse wheel, PageUp/PageDown, or Home/End.

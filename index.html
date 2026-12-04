@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark" data-ver="20">
+<html lang="en" data-theme="dark" data-ver="21">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,18 +7,18 @@
 <meta name="description" content="Fast, tile-based Pokémon Champions VGC team builder with Showdown export and usage-based suggestions.">
 <link rel="icon" href="img/favicon.ico">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-<link rel="preload" href="data/data.json?v=20" as="fetch" crossorigin>
-<link rel="preload" href="img/species.webp?v=20" as="image">
-<link rel="preload" href="img/items.webp?v=20" as="image">
+<link rel="preload" href="data/data.json?v=21" as="fetch" crossorigin>
+<link rel="preload" href="img/species.webp?v=21" as="image">
+<link rel="preload" href="img/items.webp?v=21" as="image">
 <script>try{var t=localStorage.getItem('tb-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
 <header class="top">
   <img src="img/logo.png" alt="" class="logo" width="28" height="28">
   <h1>Team Builder</h1>
   <span class="fmt" id="fmt"></span>
-  <span class="ver" id="ver" title="Site version (build number · date)">v20 · 2026-12-03</span>
+  <span class="ver" id="ver" title="Site version (build number · date)">v21 · 2026-12-04</span>
   <span class="spacer"></span>
   <button class="btn" id="btn-teams" title="Save this team or load a saved one">Teams</button>
   <button class="btn" id="btn-new" title="Start a new empty team">New team</button>
@@ -28,6 +28,8 @@
   <button class="btn primary" id="btn-copy" title="Copy the Showdown paste">Copy paste</button>
   <button class="btn" id="btn-theme" title="Toggle light/dark" aria-label="Toggle light or dark theme"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18z"/><circle cx="12" cy="12" r="9"/></svg></button>
 </header>
+
+<p class="deskonly">This tool is built for desktop-size windows. On a small screen parts of it will overlap.</p>
 
 <main class="main">
   <nav class="rail" id="team" aria-label="Team"></nav>
@@ -80,6 +82,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast"></div>
-<script src="app.js?v=20" defer></script>
+<script src="app.js?v=21" defer></script>
 </body>
 </html>

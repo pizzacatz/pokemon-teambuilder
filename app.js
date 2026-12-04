@@ -32,7 +32,7 @@ const shown = slot => megaOf(slot) || SP[slot.s];           // entry for sprite/
 const usageOf = slot => { const m = megaOf(slot); return (m && m.um) ? m : SP[slot.s]; };
 const alignMult = (nat, i) => { const a = AL[nat]; if (!a || i === 0) return 1; return a[1] === STATS[i] ? 1.1 : a[2] === STATS[i] ? 0.9 : 1; };
 const statVal = (bs, sp, nat, i) => i === 0 ? bs[0] + 75 + sp[0] : Math.floor((bs[i] + 20 + sp[i]) * alignMult(nat, i));
-const IC = {"up": "M12 19V5M6 11l6-6 6 6", "down": "M12 5v14M18 13l-6 6-6-6", "warn": "M12 4l9 16H3zM12 10v4M12 17v.5", "chev": "M6 9l6 6 6-6", "x": "M6 6l12 12M18 6L6 18", "check": "M5 12.5l4.5 4.5L19 7"};
+const IC = {"up": "M12 19V5M6 11l6-6 6 6", "down": "M12 5v14M18 13l-6 6-6-6", "warn": "M12 4l9 16H3zM12 10v4M12 17v.5", "chev": "M6 9l6 6 6-6", "x": "M6 6l12 12M18 6L6 18", "check": "M5 12.5l4.5 4.5L19 7", "cycle": "M20 11a8 8 0 0 0-14.9-3M4 5v4h4M4 13a8 8 0 0 0 14.9 3M20 19v-4h-4", "right": "M9 6l6 6-6 6"};
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
 const dot = t => `<i class="dot t-${t}"></i>`;
 const ty = t => `<span class="ty">${dot(t)}${t}</span>`;
@@ -136,7 +136,7 @@ const unb64u = s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(
 const loadSaved = () => { try { const t = JSON.parse(localStorage.getItem('tb-teams')); return Array.isArray(t) ? t : []; } catch (e) { return []; } };
 const storeSaved = l => { try { localStorage.setItem('tb-teams', JSON.stringify(l)); return true; } catch (e) { toast('Could not save: browser storage is unavailable'); return false; } };
 let teamName = ''; try { teamName = localStorage.getItem('tb-name') || ''; } catch (e) {}
-const setName = n => { teamName = n; try { localStorage.setItem('tb-name', n); } catch (e) {} };
+const setName = n => { teamName = n; try { localStorage.setItem('tb-name', n); } catch (e) {} const b = $('#btn-teams'); if (b) b.textContent = n ? `Teams: ${n}` : 'Teams'; };
 function renderSaved() {
   const l = loadSaved();
   $('#team-list').innerHTML = l.length ? l.map((t, i) => {
@@ -154,6 +154,20 @@ function saveTeam() {
   if (at >= 0) l[at] = rec; else l.unshift(rec);
   if (!storeSaved(l)) return;
   setName(name); renderSaved(); toast(at >= 0 ? `Updated “${name}”` : `Saved “${name}”`);
+}
+
+/* ---------- undo: every change to the team can be taken back (Undo button in the message, or Ctrl+Z) ---------- */
+const hist = [];
+function snap() {
+  const st = JSON.stringify({ team, sel, name: teamName });
+  if (hist[hist.length - 1] !== st) { hist.push(st); if (hist.length > 60) hist.shift(); }
+}
+function undo() {
+  if (!hist.length) return toast('Nothing to undo');
+  const st = JSON.parse(hist.pop());
+  team = st.team; sel = st.sel; setName(st.name); moveTarget = null;
+  mode = team[sel] ? (mode === 'pokemon' ? 'moves' : mode) : 'pokemon';
+  render(); toast('Undone');
 }
 
 /* ---------- render: team rail ---------- */
@@ -174,8 +188,8 @@ function renderTeam() {
     return `<div class="${cls}" data-slot="${i}" title="${esc(tip)}">
       <div class="ctop"><div class="cid"><button class="cspr" data-chg="${i}" title="Change Pokémon"><span class="spr s52" style="${sprStyle(e)}"></span></button>
         <div class="cinfo"><span class="cname">${esc(SP[s.s].n)}${mega ? ' <small>Mega</small>' : ''}</span><span class="tys">${e.t.map(ty).join('')}</span>
-        <button class="cline${i === sel && mode === 'items' ? ' target' : ''}" data-go="items" title="Show all items">${it ? `<span class="ico s16" style="${icoStyle(it)}"></span>${esc(it.n)}` : '<em>No item</em>'}</button>
-        <button class="cline" data-abn title="${SP[s.s].ab.length > 1 ? 'Click for the next ability: ' + SP[s.s].ab.map(a => D.abilities[a].n).join(' → ') : 'Its only ability'}${s.ab && AB[s.ab] ? '\n' + esc(AB[s.ab].d) : ''}">${s.ab && AB[s.ab] ? esc(AB[s.ab].n) : '<em>No ability</em>'}</button></div></div>
+        <button class="cline${i === sel && mode === 'items' ? ' target' : ''}" data-go="items" title="Show all items">${it ? `<span class="ico s16" style="${icoStyle(it)}"></span><span>${esc(it.n)}</span>` : '<em>No item</em>'}<span class="aff">${ic('right')}</span></button>
+        <button class="cline" data-abn title="${SP[s.s].ab.length > 1 ? 'Click for the next ability: ' + SP[s.s].ab.map(a => D.abilities[a].n).join(' → ') : 'Its only ability'}${s.ab && AB[s.ab] ? '\n' + esc(AB[s.ab].d) : ''}"><span>${s.ab && AB[s.ab] ? esc(AB[s.ab].n) : '<em>No ability</em>'}</span>${SP[s.s].ab.length > 1 ? `<span class="aff">${ic('cycle')}</span>` : ''}</button></div></div>
       <div class="cmoves">${s.moves.map((m, k) => { const mv = m && MV[m];
         return `<button class="cm${i === sel && mode === 'moves' && k === moveTarget ? ' target' : ''}${mv ? '' : ' blank'}" data-cm="${k}" title="${mv ? 'Click, then pick a move to replace this one. Right-click to clear.' : 'Empty move slot'}">${mv ? dot(mv.t) + `<span>${esc(mv.n)}</span>` : `<span>Move ${k + 1}</span>`}</button>`; }).join('')}</div></div>
       <div class="cfoot"><b>${esc(s.nat)}</b><span>${STATS.map((k, j) => `<span class="${tone(e.bs, s.sp, s.nat, j)}">${statVal(e.bs, s.sp, s.nat, j)}</span>`).join(' / ')}</span><span class="st ${st[0]}" title="${esc(st[1])}" role="img" aria-label="${esc(st[1])}">${ic(st[0] === 'ok' ? 'check' : 'warn')}</span></div>
@@ -300,8 +314,8 @@ function renderMoves() {
   const keyf = { usage: m => -(uses[m.i] || 0), name: () => 0, bp: m => -(m.bp < 0 ? 0.5 : m.bp), acc: m => -(m.acc || 101), pr: m => -m.pr, pp: m => -m.pp }[v.sort];
   list.sort((a, b) => keyf(a) - keyf(b) || a.n.localeCompare(b.n));
   const tile = m => { const p = uses[m.i];
-    return `<button class="row${chosen.has(m.id) ? ' on' : ''}" data-mv="${m.id}" title="${esc(m.d)}">${dot(m.t)}<span class="nm">${esc(m.n)}${m.pr ? `<small class="pr">${m.pr > 0 ? '+' : ''}${m.pr}</small>` : ''}</span>
-      <span class="ct">${m.c === 't' ? 'Status' : CATN[m.c].slice(0, 4)}</span><span class="num">${m.bp > 0 ? m.bp : m.bp < 0 ? 'var' : '—'}</span><span class="num">${m.acc ? m.acc : '—'}</span><span class="num">${m.pp}</span></button>`; };
+    return `<button class="row${chosen.has(m.id) ? ' on' : ''}${p ? '' : ' unused'}" data-mv="${m.id}" title="${cap(m.t)} · ${CATN[m.c]}\n${esc(m.d)}">${dot(m.t)}<span class="nm">${esc(m.n)}${m.pr ? `<small class="pr">${m.pr > 0 ? '+' : ''}${m.pr}</small>` : ''}</span>
+      <span class="ct tyn">${cap(m.t)}</span><span class="ct">${m.c === 't' ? 'Status' : CATN[m.c].slice(0, 4)}</span><span class="num">${m.bp > 0 ? m.bp : m.bp < 0 ? 'var' : '—'}</span><span class="num">${m.acc ? m.acc : '—'}</span><span class="num">${m.pp}</span></button>`; };
   gridOf('moves').innerHTML = !list.length ? '<div class="none">No moves match.</div>'
     : v.group === 'type' ? groups(grouped(list, m => m.t, TYPES), 'mv', tile, cap)
     : v.group === 'cat' ? groups(grouped(list, m => m.c, ['p', 's', 't']), 'mv', tile, k => CATN[k])
@@ -317,7 +331,7 @@ function renderItems() {
   const sc = it => uses ? (uses[it.i] || 0) * 1000 + it.u : it.u;
   list.sort((a, b) => (v.sort === 'usage' ? sc(b) - sc(a) : 0) || a.n.localeCompare(b.n));
   const tile = it => { const p = uses ? uses[it.i] : null, h = held.get(it.id);
-    return `<button class="row${s.item === it.id ? ' on' : ''}${h != null ? ' dim' : ''}" data-it="${it.id}" title="${esc(it.d)}${h != null ? `\n(held by ${SP[team[h].s].n})` : ''}">
+    return `<button class="row${s.item === it.id ? ' on' : ''}${h != null ? ' dim' : ''}${uses && !p ? ' unused' : ''}" data-it="${it.id}" title="${esc(it.d)}${h != null ? `\n(held by ${SP[team[h].s].n})` : ''}">
       <span class="ico s28" style="${icoStyle(it)}"></span><span class="nm">${esc(it.n)}${h != null ? `<small class="pr">on ${esc(SP[team[h].s].n)}</small>` : ''}</span></button>`; };
   const order = ['Mega Stone', 'Berry', 'Power Boost', 'Stat Boost', 'Defense', 'Recovery', 'Effect Extend', 'Consumable', 'Other', 'Held'];
   gridOf('items').innerHTML = !list.length ? '<div class="none">No items match.</div>'
@@ -331,7 +345,7 @@ const COL = 300, CG = 28, ROWH = 28;
 const PKVAL = { name: 'BST', usage: 'BST', dex: 'Dex', bst: 'BST', hp: 'HP', atk: 'Atk', def: 'Def', spa: 'SpA', spd: 'SpD', spe: 'Spe' };
 const HEAD = {
   pokemon: () => `<span></span><span>Pokémon</span><span>Type</span><span class="num">${PKVAL[view.pokemon.sort]}</span><span></span>`,
-  moves: () => '<span></span><span>Move</span><span>Cat</span><span class="num">BP</span><span class="num">Acc</span><span class="num">PP</span>',
+  moves: () => '<span></span><span>Move</span><span class="tyn">Type</span><span>Cat</span><span class="num">BP</span><span class="num">Acc</span><span class="num">PP</span>',
   items: () => '<span></span><span>Item</span>',
 };
 function layout(p) {
@@ -343,6 +357,7 @@ function layout(p) {
   el.style.setProperty('--colw', colw + 'px'); el.style.setProperty('--cg', L.cg + 'px');
   el.style.setProperty('--rows', Math.max(1, Math.floor(H / L.rowh)));
   el._step = colw + L.cg; el._n = n;
+  el.classList.toggle('roomy', colw >= 380);   // enough width to spell out move types
   // one header per column that actually holds rows (never above empty space)
   const ch = $('.colhead', el), rows = Math.max(1, Math.floor(H / L.rowh)),
     filled = Math.min(n, [...g.querySelectorAll('.tiles')].reduce((t, x) => t + Math.ceil(x.childElementCount / rows), 0));
@@ -389,17 +404,20 @@ function selectSlot(i, m) {
   resetScroll(); render();
 }
 function pickPokemon(id) {
+  const old = team[sel]; snap();
   team[sel] = newSlot(SP[id]);
   view.pokemon.q = ''; $('.q', panel('pokemon')).value = '';
   selectSlot(sel, 'moves');
+  if (old) toast(`Replaced ${SP[old.s].n} with ${SP[team[sel].s].n}`, true);
 }
 // One click swaps a move in: it fills an empty slot, else the slot chosen on the card, else it
 // replaces the least-used move that you did not pick yourself (your oldest pick if you picked all four).
 function pickMove(id) {
   const s = team[sel]; if (!s) return;
+  snap(); let msg = '';
   s.pin = (s.pin || []).filter(m => s.moves.includes(m));
   const at = s.moves.indexOf(id);
-  if (at >= 0) { s.moves[at] = null; s.pin = s.pin.filter(m => m !== id); }
+  if (at >= 0) { s.moves[at] = null; s.pin = s.pin.filter(m => m !== id); msg = `Removed ${MV[id].n}`; }
   else {
     let slot = moveTarget != null ? moveTarget : s.moves.indexOf(null);
     if (slot < 0) {
@@ -408,17 +426,25 @@ function pickMove(id) {
       const free = c.filter(x => x.pin < 0);
       slot = (free.length ? free.sort((a, b) => a.p - b.p || b.i - a.i) : c.sort((a, b) => a.pin - b.pin))[0].i;
     }
+    if (s.moves[slot]) msg = `Replaced ${MV[s.moves[slot]].n} with ${MV[id].n}`;
     s.pin = s.pin.filter(m => m !== s.moves[slot]); s.moves[slot] = id; s.pin.push(id);
   }
   moveTarget = null;
   renderTeam(); keepScroll('moves', renderMoves); renderDock(); save();
+  if (msg) toast(msg, true);
 }
 function pickItem(id) {
   const s = team[sel]; if (!s) return;
+  snap();
   s.item = s.item === id ? null : id;      // clicking the held item again removes it
   renderTeam(); keepScroll('items', renderItems); renderDock(); save();
 }
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 1400); }
+function toast(msg, undoable) {
+  const t = $('#toast');
+  t.innerHTML = esc(msg) + (undoable ? '<button id="toast-undo">Undo</button>' : '');
+  t.classList.toggle('act', !!undoable); t.classList.add('show');
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), undoable ? 6000 : 1400);
+}
 async function copy(text, msg) {
   try { await navigator.clipboard.writeText(text); } catch (e) {
     const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
@@ -457,7 +483,7 @@ function bind() {
     if (!d.on) return;
     justDragged = true; setTimeout(() => { justDragged = false; }, 0);
     if (d.to != null && d.to !== d.from) {
-      const selObj = team[sel];
+      const selObj = team[sel]; snap();
       const [x] = team.splice(d.from, 1); team.splice(d.to, 0, x);
       sel = selObj ? team.indexOf(selObj) : d.to;   // selection follows its Pokémon
       render();
@@ -467,11 +493,11 @@ function bind() {
     if (justDragged) return;
     const card = e.target.closest('[data-slot]'); if (!card) return;
     const i = +card.dataset.slot;
-    if (e.target.closest('[data-del]')) { team[i] = null; return selectSlot(i); }
+    if (e.target.closest('[data-del]')) { const n = team[i] && SP[team[i].s].n; snap(); team[i] = null; selectSlot(i); if (n) toast(`Removed ${n}`, true); return; }
     if (e.target.closest('[data-chg]')) return selectSlot(i, mode === 'pokemon' && sel === i ? 'moves' : 'pokemon');
     if (e.target.closest('[data-go]') && team[i]) return selectSlot(i, 'items');
     if (e.target.closest('[data-abn]') && team[i]) {   // only switch to the next ability: no selecting, no list change
-      const ids = SP[team[i].s].ab.map(a => D.abilities[a].id);
+      const ids = SP[team[i].s].ab.map(a => D.abilities[a].id); snap();
       if (ids.length) team[i].ab = ids[(ids.indexOf(team[i].ab) + 1) % ids.length];
       renderTeam(); if (i === sel) renderDock(); save(); return;
     }
@@ -481,7 +507,7 @@ function bind() {
   });
   rail.addEventListener('contextmenu', e => {
     const cm = e.target.closest('[data-cm]'), card = e.target.closest('[data-slot]'); if (!cm || !card || !team[+card.dataset.slot]) return;
-    e.preventDefault(); team[+card.dataset.slot].moves[+cm.dataset.cm] = null; selectSlot(+card.dataset.slot, 'moves');
+    e.preventDefault(); snap(); team[+card.dataset.slot].moves[+cm.dataset.cm] = null; selectSlot(+card.dataset.slot, 'moves');
   });
 
   // lists: tiles, pagers, toolbars
@@ -532,13 +558,16 @@ function bind() {
   dock.addEventListener('click', e => {
     const s = team[sel]; if (!s) return;
     const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.up || t.dataset.dn || t.dataset.step != null) snap();
     if (t.dataset.up) setAlign('up', t.dataset.up);
     else if (t.dataset.dn) setAlign('dn', t.dataset.dn);
     else if (t.dataset.step != null) {
       // single click = one point; double-click (second click of a pair) = all the way
       const i = +t.dataset.step, dir = +t.dataset.dir, room = SP_TOTAL - (spTotal(s.sp) - s.sp[i]);
       const v = e.detail >= 2 ? (dir < 0 ? 0 : SP_MAX) : s.sp[i] + dir;
+      const was = s.sp[i];
       s.sp[i] = Math.max(0, Math.min(SP_MAX, room, v));
+      if (dir > 0 && s.sp[i] === was) toast(was >= SP_MAX ? `${SLAB[i]} is at the ${SP_MAX}-point maximum` : `All ${SP_TOTAL} Stat Points are used`);
     } else return;
     const key = t.dataset.step != null ? `[data-step="${t.dataset.step}"][data-dir="${t.dataset.dir}"]` : null;
     renderTeam(); renderDock(); save();
@@ -547,15 +576,17 @@ function bind() {
   dock.addEventListener('input', e => {
     const s = team[sel]; if (!s) return;
     const k = e.target.dataset.sp ?? e.target.dataset.spn; if (k == null) return;
+    if (!e.target._snapped) { snap(); e.target._snapped = true; }
     let v = Math.max(0, Math.min(SP_MAX, parseInt(e.target.value, 10) || 0));
     v = Math.min(v, SP_TOTAL - (spTotal(s.sp) - s.sp[k]));
     s.sp[k] = Math.max(0, v);
     updateStatsDom();
   });
-  dock.addEventListener('change', e => { if (e.target.dataset.natsel != null && team[sel] && AL[e.target.value]) { team[sel].nat = e.target.value; renderTeam(); renderDock(); save(); return; } if (e.target.dataset.sp != null || e.target.dataset.spn != null) { renderTeam(); renderDock(); save(); } });
+  dock.addEventListener('change', e => { if (e.target.dataset.natsel != null && team[sel] && AL[e.target.value]) { snap(); team[sel].nat = e.target.value; renderTeam(); renderDock(); save(); return; } if (e.target.dataset.sp != null || e.target.dataset.spn != null) { renderTeam(); renderDock(); save(); } });
 
   // keyboard: 1-6 select a slot, typing filters, PageUp/PageDown/Home/End turn pages
   document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !e.target.matches('input, textarea') && !$('dialog[open]')) { e.preventDefault(); return undo(); }
     if (e.ctrlKey || e.metaKey || e.altKey || $('dialog[open]')) return;
     const inField = e.target.matches('input, textarea, select'), p = mainPanel();
     if (e.key === 'PageDown') { e.preventDefault(); return flip(p, 1); }
@@ -575,24 +606,25 @@ function bind() {
     if (rm) { const t = l[+rm.dataset.rm]; if (!t || !confirm(`Delete “${t.name}”?`)) return; l.splice(+rm.dataset.rm, 1); storeSaved(l); renderSaved(); return; }
     if (!ld) return;
     const t = l[+ld.dataset.load]; if (!t) return;
-    const cur = teamPaste();
-    if (cur && cur !== t.paste && !l.some(x => x.paste === cur) && !confirm('The current team is not saved. Replace it?')) return;
+    snap();
     const mons = importPaste(t.paste);
     team = [...mons, ...Array(6 - mons.length).fill(null)];
-    setName(t.name); $('#dlg-teams').close(); selectSlot(0); toast(`Loaded “${t.name}”`);
+    setName(t.name); $('#dlg-teams').close(); selectSlot(0); toast(`Loaded “${t.name}”`, true);
   });
   $('#btn-copy').onclick = () => copy(teamPaste(), 'Paste copied');
   $('#btn-paste').onclick = () => { $('#paste-out').value = teamPaste(); $('#dlg-paste').showModal(); };
   $('#paste-copy').onclick = () => copy(teamPaste(), 'Paste copied');
   $('#btn-link').onclick = () => { const url = location.href.split('#')[0] + '#t=' + b64u(teamPaste()); copy(url, 'Link copied'); };
-  $('#btn-new').onclick = () => { if (team.some(Boolean) && !confirm('Clear the current team?')) return; team = [null, null, null, null, null, null]; setName(''); selectSlot(0); };
+  $('#btn-new').onclick = () => { const had = team.some(Boolean); snap(); team = [null, null, null, null, null, null]; setName(''); selectSlot(0); if (had) toast('Team cleared', true); };
+  $('#toast').addEventListener('click', e => { if (e.target.id === 'toast-undo') undo(); });
   $('#btn-import').onclick = () => { $('#import-text').value = ''; $('#dlg-import').showModal(); };
   $('#dlg-import').addEventListener('close', () => {
     if ($('#dlg-import').returnValue !== 'ok') return;
     const t = importPaste($('#import-text').value);
     if (!t.length) return toast('Nothing recognised');
+    snap();
     team = [...t, ...Array(6 - t.length).fill(null)];
-    selectSlot(0); toast(`Imported ${t.length} Pokémon`);
+    selectSlot(0); toast(`Imported ${t.length} Pokémon`, true);
   });
   $('#btn-theme').onclick = () => {
     const n = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
@@ -614,6 +646,6 @@ fetch('data/data.json?v=' + (document.documentElement.dataset.ver || '')).then(r
   else { try { const t = JSON.parse(localStorage.getItem('tb-team')); if (Array.isArray(t) && t.length === 6) team = t.map(x => x && SP[x.s] ? x : null); } catch (e) {} }
   sel = Math.max(0, team.findIndex(x => !x)); if (team.every(Boolean)) sel = 0;
   mode = team[sel] ? 'moves' : 'pokemon';
-  bootTools(); bind(); render();
+  setName(teamName); bootTools(); bind(); render();
 });
 })();

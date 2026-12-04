@@ -41,16 +41,17 @@ input, select, textarea { font: inherit; color: var(--text); background: var(--i
 /* atlas sprites: --x/--y = cell, --d = display size; atlas is 32 cells wide */
 .spr, .ico { display: inline-block; width: var(--d); height: var(--d); flex: none; background-repeat: no-repeat; background-size: calc(32 * var(--d)) auto;
   background-position: calc(var(--x, -99) * var(--d) * -1) calc(var(--y, 0) * var(--d) * -1); }
-.spr { --d: 56px; background-image: url(img/species.webp?v=20); }
+.spr { --d: 56px; background-image: url(img/species.webp?v=21); }
 .spr.s52 { --d: 52px; }
-.ico { --d: 40px; background-image: url(img/items.webp?v=20); }
+.ico { --d: 40px; background-image: url(img/items.webp?v=21); }
 .ico.s28 { --d: 24px; } .ico.s16 { --d: 16px; }
-.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px rgb(255 255 255 / .28); }
+[data-theme="light"] .dot { box-shadow: 0 0 0 1px rgb(0 0 0 / .18); }
 .ty { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--dim); text-transform: capitalize; }
 
 /* layout: team rail | lists over the stat dock */
 .main { flex: 1; min-height: 0; display: flex; gap: 6px; padding: 0 16px 16px; }
-.rail { width: 400px; flex: none; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.rail { width: 372px; flex: none; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
 .work { flex: 1; min-width: 0; min-height: 0; display: flex; gap: 6px; }
 .lists { flex: 1; min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
 
@@ -70,6 +71,11 @@ input, select, textarea { font: inherit; color: var(--text); background: var(--i
 .tys { display: flex; gap: 8px; }
 .cname, .tys { padding: 0 6px; }
 .cline { display: flex; align-items: center; gap: 5px; height: 19px; flex: none; padding: 0 6px; font-size: 12px; color: var(--muted); border-radius: 5px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cline > span:not(.aff):not(.ico) { overflow: hidden; text-overflow: ellipsis; }
+.aff { margin-left: auto; display: flex; color: var(--off); }
+.aff .i { width: 12px; height: 12px; }
+button.cline:hover .aff, .cline.target .aff { color: inherit; }
+.cspr { border-radius: 8px; }
 .cline em, .cm.blank { color: var(--off); font-style: italic; }
 .cmoves { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .cm { display: flex; align-items: center; gap: 6px; height: 19px; flex: none; padding: 0 6px; font-size: 12px; color: var(--muted); border-radius: 5px; text-align: left; min-width: 0; }
@@ -133,6 +139,11 @@ body.dragging-slot, body.dragging-slot * { cursor: grabbing !important; user-sel
 .row { display: grid; align-items: center; gap: 8px; padding: 0 10px; border-radius: 6px; text-align: left; min-width: 0; overflow: hidden; }
 .pk .row, .colhead.pk > div { grid-template-columns: 24px minmax(0, 1fr) 46px 34px 66px; }   /* same edges as the moves table */
 .mv .row, .colhead.mv > div { grid-template-columns: 24px minmax(0, 1fr) 46px 34px 34px 24px; }
+.tyn { display: none; }
+.roomy .tyn { display: block; }
+.roomy .mv .row, .roomy .colhead.mv > div { grid-template-columns: 24px minmax(0, 1fr) 58px 46px 34px 34px 24px; }
+.roomy .pk .row, .roomy .colhead.pk > div { grid-template-columns: 24px minmax(0, 1fr) 112px 34px 66px; }
+.row.unused .nm { color: var(--dim); }   /* nobody uses these on this Pokémon */
 .it .row, .colhead.it > div { grid-template-columns: 24px minmax(0, 1fr); }   /* two item columns per list column */
 .row:hover { background: var(--hover); }
 .row.on { background: var(--accent-soft); }
@@ -149,7 +160,7 @@ body.dragging-slot, body.dragging-slot * { cursor: grabbing !important; user-sel
 .none { color: var(--dim); padding: 20px; }
 
 /* set panel on the right: ability, alignment and Stat Points stacked; full height, so nothing shifts */
-.dock { width: 280px; flex: none; background: var(--panel-bg); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; overflow-y: auto; min-height: 0; }
+.dock { width: 248px; flex: none; background: var(--panel-bg); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; overflow-y: auto; min-height: 0; }
 .dock.empty { color: var(--dim); padding: 22px 16px; font-size: 13px; }
 .dname { margin: 0; font-size: 16px; font-weight: 700; }
 .lab { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--dim); margin: 14px 0 6px; white-space: nowrap; }
@@ -194,13 +205,17 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8p
 .cx2 { padding: 6px; color: var(--dim); } .cx2:hover { color: var(--danger); background: var(--hover); } .cx2 .i { width: 14px; height: 14px; }
 .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--accent); color: var(--accent-contrast);
   padding: 8px 16px; border-radius: 10px; font-weight: 600; transition: transform .18s; pointer-events: none; box-shadow: 0 4px 16px var(--shadow); }
+.toast.act { pointer-events: auto; display: flex; align-items: center; gap: 12px; }
+#toast-undo { background: var(--accent-contrast); color: var(--accent); font-weight: 700; padding: 3px 10px; border-radius: 6px; }
+.deskonly { display: none; margin: 0; padding: 6px 16px; font-size: 12px; color: var(--warn-text); background: var(--warn-bg); }
 .toast.show { transform: translateX(-50%) translateY(0); }
 .i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex: none; display: block; }
 .pager .i, .cx .i { width: 14px; height: 14px; }
 #btn-theme .i path:first-child { fill: currentColor; }
 
-@media (max-width: 1280px) { .rail { width: 320px; } .dock { width: 250px; } }
+@media (max-width: 1280px) { .rail { width: 320px; } .dock { width: 240px; } }
 @media (max-width: 900px) {
+  .deskonly { display: block; }
   body { overflow: auto; height: auto; }
   .main { flex-direction: column; }
   .rail { width: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
