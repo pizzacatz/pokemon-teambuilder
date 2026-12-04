@@ -14,8 +14,10 @@ Live: <https://pizzacatz.github.io/pokemon-teambuilder/>
 - **One-click swaps.** A new move fills an empty slot, else replaces the least-used move you did not pick yourself.
   Click a move on the card first to choose which one is replaced.
 - Sort moves by usage, name, power, accuracy, priority or PP; group by type or category; filter by type or category. Items sort by usage or name and group by category.
-- **Set panel on the right**: ability, Stat Alignment and six Stat Point controls (66 total / 32 per stat) with − / + buttons
-  (click for one point, double-click for 0 or the maximum) and raise/lower toggles.
+- **Stat panel on the right**: six Stat Point controls (66 total / 32 per stat) with − / + buttons (click for one point,
+  double-click for 0 or the maximum) and an up and a down arrow per stat that set the Stat Alignment.
+  Raised stats show green and lowered stats red, on the panel and on the team cards.
+- Click the ability on a team card to switch to the Pokémon's next ability.
 - **Saved teams**: name and save teams in this browser, then load or delete them from the Teams button.
 - Import/export Showdown pastes, share links, and auto-save to localStorage.
 - Lists fill each column top to bottom and turn sideways in whole pages: use the first / previous / next / last buttons, the mouse wheel, PageUp/PageDown, or Home/End.

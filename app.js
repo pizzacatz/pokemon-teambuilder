@@ -172,10 +172,10 @@ function renderTeam() {
       <div class="ctop"><div class="cid"><button class="cspr" data-chg="${i}" title="Change Pokémon"><span class="spr s52" style="${sprStyle(e)}"></span></button>
         <div class="cinfo"><span class="cname">${esc(SP[s.s].n)}${mega ? ' <small>Mega</small>' : ''}</span><span class="tys">${e.t.map(ty).join('')}</span>
         <button class="cline${i === sel && mode === 'items' ? ' target' : ''}" data-go="items" title="Show all items">${it ? `<span class="ico s16" style="${icoStyle(it)}"></span>${esc(it.n)}` : '<em>No item</em>'}</button>
-        <span class="cline">${s.ab && AB[s.ab] ? esc(AB[s.ab].n) : '<em>No ability</em>'}</span></div></div>
+        <button class="cline" data-abn title="${SP[s.s].ab.length > 1 ? 'Click for the next ability: ' + SP[s.s].ab.map(a => D.abilities[a].n).join(' → ') : 'Its only ability'}${s.ab && AB[s.ab] ? '\n' + esc(AB[s.ab].d) : ''}">${s.ab && AB[s.ab] ? esc(AB[s.ab].n) : '<em>No ability</em>'}</button></div></div>
       <div class="cmoves">${s.moves.map((m, k) => { const mv = m && MV[m];
         return `<button class="cm${i === sel && mode === 'moves' && k === moveTarget ? ' target' : ''}${mv ? '' : ' blank'}" data-cm="${k}" title="${mv ? 'Click, then pick a move to replace this one. Right-click to clear.' : 'Empty move slot'}">${mv ? dot(mv.t) + `<span>${esc(mv.n)}</span>` : `<span>Move ${k + 1}</span>`}</button>`; }).join('')}</div></div>
-      <div class="cfoot"><b>${esc(s.nat)}</b><span>${STATS.map((k, j) => statVal(e.bs, s.sp, s.nat, j)).join(' / ')}</span><span class="st ${st[0]}" title="${esc(st[1])}" role="img" aria-label="${esc(st[1])}">${ic(st[0] === 'ok' ? 'check' : 'warn')}</span></div>
+      <div class="cfoot"><b>${esc(s.nat)}</b><span>${STATS.map((k, j) => { const a = AL[s.nat], c = a && a[1] === k ? 'up' : a && a[2] === k ? 'dn' : ''; return `<span class="${c}">${statVal(e.bs, s.sp, s.nat, j)}</span>`; }).join(' / ')}</span><span class="st ${st[0]}" title="${esc(st[1])}" role="img" aria-label="${esc(st[1])}">${ic(st[0] === 'ok' ? 'check' : 'warn')}</span></div>
       <button class="cx" data-del="${i}" title="Remove" aria-label="Remove">${ic('x')}</button></div>`;
   }).join('');
 }
@@ -186,18 +186,14 @@ function renderDock() {
   el.classList.toggle('empty', !s);
   if (!s) { el.innerHTML = `Slot ${sel + 1} is empty. Click a Pokémon in the list: one click adds its most-used set.`; return; }
   const base = SP[s.s], e = shown(s), u = usageOf(s), bs = e.bs, al = AL[s.nat], up = al && al[1], dn = al && al[2], tot = spTotal(s.sp);
-  const uab = Object.fromEntries((u.ua || []).map(([i, p]) => [D.abilities[i].id, p]));
   const iss = issues(sel);
-  const natOpt = D.aligns.map(([n, r, l]) => `<option value="${n}"${n === s.nat ? ' selected' : ''}>${n}${r ? ` (+${SLAB[STATS.indexOf(r)]} −${SLAB[STATS.indexOf(l)]})` : ' (neutral)'}</option>`).join('');
   let h = `<h2 class="dname">${esc(base.n)}</h2>
-    <div class="lab"><span>Ability</span></div><div class="abil">${base.ab.map(i => D.abilities[i]).map(a =>
-    `<button class="${a.id === s.ab ? 'on' : ''}" data-ab="${a.id}" title="${esc(a.d)}"><span>${esc(a.n)}</span>${uab[a.id] != null ? `<small>${uab[a.id]}%</small>` : ''}</button>`).join('')}</div>
-    <div class="lab"><span>Stat Alignment</span></div><label class="pick wide"><select data-natsel aria-label="Stat Alignment">${natOpt}</select></label>
+    <div class="lab"><span>Stat Alignment</span><span class="natname">${esc(s.nat)}${up ? '' : ' (neutral)'}</span></div>
     <div class="lab"><span>Stat Points</span><span class="sptotal${tot > SP_TOTAL ? ' over' : ''}" id="sptot">${tot} / ${SP_TOTAL} SP</span></div><div class="sgrid">`;
   STATS.forEach((k, i) => {
     const cls = k === up ? ' up' : k === dn ? ' dn' : '';
     h += `<div class="scell"><div class="s1"><span class="sl${cls}" title="Base ${bs[i]}">${SLAB[i]}</span>
-      ${i ? `<button class="tg up${k === up ? ' on' : ''}" data-up="${k}" title="Raise ${SLAB[i]} (×1.1)" aria-label="Raise ${SLAB[i]}" aria-pressed="${k === up}">▲</button><button class="tg dn${k === dn ? ' on' : ''}" data-dn="${k}" title="Lower ${SLAB[i]} (×0.9)" aria-label="Lower ${SLAB[i]}" aria-pressed="${k === dn}">▼</button>` : ''}
+      ${i ? `<button class="tg up${k === up ? ' on' : ''}" data-up="${k}" title="Raise ${SLAB[i]} (×1.1)" aria-label="Raise ${SLAB[i]}" aria-pressed="${k === up}">${ic('up')}</button><button class="tg dn${k === dn ? ' on' : ''}" data-dn="${k}" title="Lower ${SLAB[i]} (×0.9)" aria-label="Lower ${SLAB[i]}" aria-pressed="${k === dn}">${ic('down')}</button>` : ''}
       <span class="base">base ${bs[i]}</span><span class="val${cls}" data-val="${i}">${statVal(bs, s.sp, s.nat, i)}</span></div>
       <div class="s2"><button class="step" data-step="${i}" data-dir="-1" title="One point down. Double-click for 0." aria-label="${SLAB[i]} minus">−</button>
       <input type="range" min="0" max="${SP_MAX}" value="${s.sp[i]}" data-sp="${i}" aria-label="${SLAB[i]} Stat Points">
@@ -469,6 +465,12 @@ function bind() {
     if (e.target.closest('[data-del]')) { team[i] = null; return selectSlot(i); }
     if (e.target.closest('[data-chg]')) return selectSlot(i, mode === 'pokemon' && sel === i ? 'moves' : 'pokemon');
     if (e.target.closest('[data-go]') && team[i]) return selectSlot(i, 'items');
+    if (e.target.closest('[data-abn]') && team[i]) {   // cycle to the next ability
+      const ids = SP[team[i].s].ab.map(a => D.abilities[a].id);
+      if (ids.length) team[i].ab = ids[(ids.indexOf(team[i].ab) + 1) % ids.length];
+      if (sel !== i) return selectSlot(i);
+      renderTeam(); renderDock(); save(); return;
+    }
     const cm = e.target.closest('[data-cm]');
     if (cm && team[i]) { const k = +cm.dataset.cm, same = sel === i && mode === 'moves' && moveTarget === k; selectSlot(i, 'moves'); moveTarget = same ? null : k; renderTeam(); renderMoves(); return; }
     selectSlot(i);
@@ -524,8 +526,7 @@ function bind() {
   dock.addEventListener('click', e => {
     const s = team[sel]; if (!s) return;
     const t = e.target.closest('button'); if (!t) return;
-    if (t.dataset.ab) s.ab = t.dataset.ab;
-    else if (t.dataset.up) setAlign('up', t.dataset.up);
+    if (t.dataset.up) setAlign('up', t.dataset.up);
     else if (t.dataset.dn) setAlign('dn', t.dataset.dn);
     else if (t.dataset.step != null) {
       // single click = one point; double-click (second click of a pair) = all the way
@@ -545,7 +546,7 @@ function bind() {
     s.sp[k] = Math.max(0, v);
     updateStatsDom();
   });
-  dock.addEventListener('change', e => { if (e.target.dataset.natsel != null && team[sel] && AL[e.target.value]) { team[sel].nat = e.target.value; renderTeam(); renderDock(); save(); return; } if (e.target.dataset.sp != null || e.target.dataset.spn != null) { renderTeam(); renderDock(); save(); } });
+  dock.addEventListener('change', e => { if (e.target.dataset.sp != null || e.target.dataset.spn != null) { renderTeam(); renderDock(); save(); } });
 
   // keyboard: 1-6 select a slot, typing filters, PageUp/PageDown/Home/End turn pages
   document.addEventListener('keydown', e => {
