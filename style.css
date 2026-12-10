@@ -40,9 +40,9 @@ input, select, textarea { font: inherit; color: var(--text); background: var(--i
 /* atlas sprites: --x/--y = cell, --d = display size; atlas is 32 cells wide */
 .spr, .ico { display: inline-block; width: var(--d); height: var(--d); flex: none; background-repeat: no-repeat; background-size: calc(32 * var(--d)) auto;
   background-position: calc(var(--x, -99) * var(--d) * -1) calc(var(--y, 0) * var(--d) * -1); }
-.spr { --d: 56px; background-image: url(img/species.webp?v=27); }
+.spr { --d: 56px; background-image: url(img/species.webp?v=28); }
 .spr.s52 { --d: 52px; }
-.ico { --d: 40px; background-image: url(img/items.webp?v=27); }
+.ico { --d: 40px; background-image: url(img/items.webp?v=28); }
 .ico.s28 { --d: 24px; } .ico.s16 { --d: 16px; }
 .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px rgb(255 255 255 / .28); }
 [data-theme="light"] .dot { box-shadow: 0 0 0 1px rgb(0 0 0 / .18); }
@@ -242,3 +242,36 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8p
   .dock { width: auto; overflow: visible; }
 }
 .pick.wide select { width: 100%; }
+
+/* ---------- styled tooltips (see initTips in app.js) ---------- */
+.tt { position: fixed; left: 0; top: 0; z-index: 100; width: max-content; max-width: 300px; padding: 10px 12px; pointer-events: none;
+  background: var(--panel-bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px var(--shadow);
+  font-size: 12px; line-height: 1.4; display: flex; flex-direction: column; gap: 7px; }
+.tt[hidden] { display: none; }
+.tt p { margin: 0; color: var(--muted); }
+.tt small { color: var(--dim); font-size: 10px; text-transform: uppercase; letter-spacing: .04em; }
+.tt-h { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.tt-h > div { display: flex; flex-direction: column; gap: 4px; }
+.tt-h .dot { width: 11px; height: 11px; }
+.spr.s40 { --d: 40px; }
+.tt-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 11px; font-weight: 600; line-height: 16px; }
+:where(.chip) { background: var(--panel-2); color: var(--text); }   /* zero specificity so .t-<type> colours win */
+.chip[class*="t-"] { color: #fff; text-shadow: 0 1px 1px rgb(0 0 0 / .55); }
+.chip.cat-p { background: #c92112; color: #fff; } .chip.cat-s { background: #2f5fc4; color: #fff; } .chip.cat-t { background: #8c888c; color: #fff; }
+.chip.spread { background: var(--accent-soft); color: var(--accent); }
+.tt-nums { display: grid; grid-template-columns: repeat(3, auto); gap: 4px; }
+.tt-nums > div { background: var(--inset); border-radius: 6px; padding: 4px 8px; display: flex; flex-direction: column; }
+.tt-nums b { font-size: 14px; } .tt-nums b.pos { color: var(--up); } .tt-nums b.neg { color: var(--dn); }
+.tt-foot { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; color: var(--muted); font-size: 11px; }
+.tt-foot .flag { padding: 0 6px; border: 1px solid var(--border); border-radius: 10px; color: var(--dim); }
+.tt-abs { display: flex; flex-direction: column; gap: 3px; }
+.tt-abs span { color: var(--muted); }
+.tt-bars { display: grid; grid-template-columns: 30px 28px 1fr; gap: 2px 8px; align-items: center; }
+.tt-bars b { text-align: right; }
+.tt-bars > i { height: 6px; border-radius: 3px; background: var(--inset); overflow: hidden; display: block; }
+.tt-bars > i > i { display: block; height: 100%; border-radius: 3px; }
+.tt-bars small:nth-last-of-type(1), .tt-bars b:last-of-type { margin-top: 3px; }
+.tt-plain { white-space: pre-line; color: var(--text); }
+.tt-note { color: var(--warn-text); background: var(--warn-bg); border-radius: 5px; padding: 3px 7px; }
+.tt-hint { color: var(--dim); font-style: italic; border-top: 1px solid var(--border); padding-top: 6px; }

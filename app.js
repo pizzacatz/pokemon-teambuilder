@@ -193,12 +193,12 @@ function renderTeam() {
     const e = shown(s), mega = megaOf(s), u = usageOf(s), it = s.item && IT[s.item], st = status(i);
     const tip = [mega ? `Mega Evolves into ${mega.n}` : '', u.src ? `Suggested set from ${u.src}` : '', 'Drag to reorder'].filter(Boolean).join('\n');
     return `<div class="${cls}" data-slot="${i}" tabindex="0" aria-label="Slot ${i + 1}: ${esc(SP[s.s].n)}" title="${esc(tip)}">
-      <div class="ctop"><div class="cid"><button class="cspr" data-chg="${i}" title="Change Pokémon"><span class="spr s52" style="${sprStyle(e)}"></span></button>
+      <div class="ctop"><div class="cid"><button class="cspr" data-chg="${i}" data-tip="p:${e.id}" data-hint="Click to change Pokémon"><span class="spr s52" style="${sprStyle(e)}"></span></button>
         <div class="cinfo"><span class="cname">${esc(SP[s.s].n)}${mega ? ' <small>Mega</small>' : ''}</span><span class="tys">${e.t.map(ty).join('')}</span>
-        <button class="cline${i === sel && mode === 'items' ? ' target' : ''}" data-go="items" title="${it ? esc(itemTip(it)) + '\n\n' : ''}Click to show all items">${it ? `<span class="ico s16" style="${icoStyle(it)}"></span><span>${esc(it.n)}</span>` : '<em>No item</em>'}<span class="aff">${ic('right')}</span></button>
-        <button class="cline" data-abn title="${s.ab && AB[s.ab] ? esc(abTip(AB[s.ab])) + '\n\n' : ''}${SP[s.s].ab.length > 1 ? 'Click for the next ability: ' + SP[s.s].ab.map(a => D.abilities[a].n).join(' → ') : 'Its only ability'}"><span>${s.ab && AB[s.ab] ? esc(AB[s.ab].n) : '<em>No ability</em>'}</span>${SP[s.s].ab.length > 1 ? `<span class="aff">${ic('cycle')}</span>` : ''}</button></div></div>
+        <button class="cline${i === sel && mode === 'items' ? ' target' : ''}" data-go="items"${it ? ` data-tip="i:${it.id}"` : ''} data-hint="Click to show all items">${it ? `<span class="ico s16" style="${icoStyle(it)}"></span><span>${esc(it.n)}</span>` : '<em>No item</em>'}<span class="aff">${ic('right')}</span></button>
+        <button class="cline" data-abn${s.ab && AB[s.ab] ? ` data-tip="a:${s.ab}"` : ''} data-hint="${SP[s.s].ab.length > 1 ? 'Click for the next ability: ' + esc(SP[s.s].ab.map(a => D.abilities[a].n).join(' → ')) : 'Its only ability'}"><span>${s.ab && AB[s.ab] ? esc(AB[s.ab].n) : '<em>No ability</em>'}</span>${SP[s.s].ab.length > 1 ? `<span class="aff">${ic('cycle')}</span>` : ''}</button></div></div>
       <div class="cmoves">${s.moves.map((m, k) => { const mv = m && MV[m];
-        return `<button class="cm${i === sel && mode === 'moves' && k === moveTarget ? ' target' : ''}${mv ? '' : ' blank'}" data-cm="${k}" title="${mv ? esc(moveTip(mv)) + '\n\nClick, then pick a move to replace this one. Right-click to clear.' : 'Empty move slot'}">${mv ? dot(mv.t) + `<span>${esc(mv.n)}</span>` : `<span>Move ${k + 1}</span>`}</button>`; }).join('')}</div></div>
+        return `<button class="cm${i === sel && mode === 'moves' && k === moveTarget ? ' target' : ''}${mv ? '' : ' blank'}" data-cm="${k}" ${mv ? `data-tip="m:${mv.id}" data-hint="Click, then pick a move to replace this one. Right-click to clear."` : 'title="Empty move slot"'}>${mv ? dot(mv.t) + `<span>${esc(mv.n)}</span>` : `<span>Move ${k + 1}</span>`}</button>`; }).join('')}</div></div>
       <div class="cfoot"><b>${esc(s.nat)}</b><span>${STATS.map((k, j) => `<span class="${tone(e.bs, s.sp, s.nat, j)}">${statVal(e.bs, s.sp, s.nat, j)}</span>`).join(' / ')}</span><span class="st ${st[0]}" title="${esc(st[1])}" role="img" aria-label="${esc(st[1])}">${ic(st[0] === 'ok' ? 'check' : 'warn')}</span></div>
       <button class="cx" data-del="${i}" title="Remove" aria-label="Remove">${ic('x')}</button></div>`;
   }).join('');
@@ -303,21 +303,68 @@ function grouped(list, keyFn, order) {
 const matchQ = (n, q) => !q || toid(n).includes(toid(q));
 const groups = (gs, cls, tile, label) => gs.map(([k, l]) => `<div class="grp"><h4>${label(k)} · ${l.length}</h4><div class="tiles ${cls}">${l.map(tile).join('')}</div></div>`).join('');
 const cap = s => s[0].toUpperCase() + s.slice(1);
-/* tooltips: plain text, escaped once where they go into title="" */
+/* rich tooltips: elements carry data-tip="kind:id" (m move, p Pokémon, i item, a ability) and optional data-hint;
+   any other title="" is shown in the same styled box */
 const TGN = { normal: 'One adjacent Pokémon', any: 'Any one Pokémon', adjacentFoe: 'One adjacent foe', adjacentAlly: 'One adjacent ally',
-  adjacentAllyOrSelf: 'User or an adjacent ally', self: 'User', allAdjacentFoes: 'Both adjacent foes (spread)', allAdjacent: 'All adjacent Pokémon (spread)',
+  adjacentAllyOrSelf: 'User or an adjacent ally', self: 'User', allAdjacentFoes: 'Both adjacent foes', allAdjacent: 'All adjacent Pokémon',
   all: 'Whole field', allySide: "User's side", foeSide: "Foes' side", allies: 'User and allies', allyTeam: "User's team",
   randomNormal: 'A random adjacent foe', scripted: 'Depends on the last hit taken' };
+const SPREAD = new Set(['allAdjacentFoes', 'allAdjacent']);
 const FLAGN = { contact: 'Contact', sound: 'Sound', punch: 'Punch', bite: 'Bite', slicing: 'Slicing', pulse: 'Pulse', bullet: 'Ball/bomb', wind: 'Wind', powder: 'Powder', heal: 'Healing', dance: 'Dance', charge: 'Charges first', recharge: 'Must recharge' };
-const moveTip = m => [m.n,
-  [cap(m.t), CATN[m.c], m.c === 't' ? '' : m.bp > 0 ? `${m.bp} BP` : 'Variable BP', m.acc ? `${m.acc}% accuracy` : 'Never misses', `Priority ${m.pr > 0 ? '+' : ''}${m.pr}`].filter(Boolean).join(' · '),
-  m.d,
-  [TGN[m.tg] && 'Target: ' + TGN[m.tg], ...(m.f || []).map(f => FLAGN[f]).filter(Boolean)].filter(Boolean).join(' · ')].filter(Boolean).join('\n');
-const pkTip = e => [e.n, e.t.map(cap).join(' / '),
-  'Abilities: ' + (e.ab || []).map(a => D.abilities[a].n).join(', '),
-  SLAB.map((l, i) => `${l} ${e.bs[i]}`).join(' · ') + ` · BST ${e.bs.reduce((a, b) => a + b, 0)}`].join('\n');
-const itemTip = it => `${it.n} (${it.cat})\n${it.d}`;
-const abTip = a => `${a.n}\n${a.d}`;
+const chipT = t => `<span class="chip t-${t}">${cap(t)}</span>`;
+const sgn = n => (n > 0 ? '+' : '') + n;
+const TIP = {
+  m: m => `<div class="tt-h">${dot(m.t)}<b>${esc(m.n)}</b></div>
+    <div class="tt-chips">${chipT(m.t)}<span class="chip cat-${m.c}">${CATN[m.c]}</span>${SPREAD.has(m.tg) ? '<span class="chip spread">Spread</span>' : ''}</div>
+    <div class="tt-nums"><div><small>Power</small><b>${m.c === 't' ? '—' : m.bp > 0 ? m.bp : 'Varies'}</b></div>
+      <div><small>Accuracy</small><b>${m.acc ? m.acc + '%' : 'Never misses'}</b></div>
+      <div><small>Priority</small><b class="${m.pr > 0 ? 'pos' : m.pr < 0 ? 'neg' : ''}">${sgn(m.pr)}</b></div></div>
+    <p>${esc(m.d)}</p>
+    <div class="tt-foot">${TGN[m.tg] ? `<span><small>Target</small> ${TGN[m.tg]}</span>` : ''}${(m.f || []).map(f => FLAGN[f]).filter(Boolean).map(f => `<span class="flag">${f}</span>`).join('')}</div>`,
+  p: e => { const bst = e.bs.reduce((a, b) => a + b, 0);
+    return `<div class="tt-h"><span class="spr s40" style="${sprStyle(e)}"></span><div><b>${esc(e.n)}</b><div class="tt-chips">${e.t.map(chipT).join('')}</div></div></div>
+    <div class="tt-abs">${(e.ab || []).map(a => D.abilities[a]).map(a => `<div><b>${esc(a.n)}</b> <span>${esc(a.d)}</span></div>`).join('')}</div>
+    <div class="tt-bars">${SLAB.map((l, i) => `<small>${l}</small><b>${e.bs[i]}</b><i><i style="width:${Math.min(100, e.bs[i] / 1.8)}%;background:${barCol(e.bs[i])}"></i></i>`).join('')}
+      <small>BST</small><b>${bst}</b><span></span></div>`; },
+  i: it => `<div class="tt-h"><span class="ico s28" style="${icoStyle(it)}"></span><b>${esc(it.n)}</b></div>
+    <div class="tt-chips"><span class="chip">${esc(it.cat)}</span></div><p>${esc(it.d)}</p>`,
+  a: a => `<div class="tt-h"><b>${esc(a.n)}</b></div><div class="tt-chips"><span class="chip">Ability</span></div><p>${esc(a.d)}</p>`,
+};
+const barCol = v => v < 50 ? '#f3444a' : v < 70 ? '#ff7f0f' : v < 90 ? '#ffdd57' : v < 110 ? '#a0e515' : v < 130 ? '#23cd5e' : '#00c2b8';
+const TIPSRC = { m: id => MV[id], p: id => SP[id], i: id => IT[id], a: id => AB[id] };
+function tipHTML(el) {
+  let h = '';
+  if (el.dataset.tip) { const [k, id] = el.dataset.tip.split(':'), o = TIPSRC[k](id); if (o) h = TIP[k](o); }
+  else if (el.dataset.tt) h = `<div class="tt-plain">${esc(el.dataset.tt)}</div>`;
+  if (el.dataset.note) h += `<div class="tt-note">${esc(el.dataset.note)}</div>`;
+  if (el.dataset.hint) h += `<div class="tt-hint">${esc(el.dataset.hint)}</div>`;
+  return h;
+}
+function initTips() {
+  const box = document.createElement('div'); box.className = 'tt'; box.setAttribute('role', 'tooltip'); box.hidden = true; document.body.append(box);
+  let cur = null, timer = 0;
+  const hide = () => { clearTimeout(timer); cur = null; box.hidden = true; };
+  const place = el => {
+    const r = el.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight, m = 8;
+    let x = Math.min(Math.max(m, r.left), innerWidth - w - m), y = r.bottom + 6;
+    if (y + h > innerHeight - m) y = Math.max(m, r.top - h - 6);
+    box.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
+  };
+  const show = el => { const h = tipHTML(el); if (!h || !el.isConnected) return hide(); box.innerHTML = h; box.hidden = false; place(el); };
+  const target = t => { const el = t.closest && t.closest('[data-tip],[title],[data-tt]'); if (!el) return null;
+    if (el.hasAttribute('title')) {   // take over native titles so only the styled box shows
+      const t2 = el.getAttribute('title'); el.removeAttribute('title'); if (t2) el.dataset.tt = t2;
+      if (t2 && !el.getAttribute('aria-label') && !el.textContent.trim()) el.setAttribute('aria-label', t2); }
+    return el; };
+  const enter = (el, delay) => { if (el === cur) return; clearTimeout(timer); cur = el; if (!el) return hide();
+    if (!box.hidden) show(el); else timer = setTimeout(() => cur === el && show(el), delay); };
+  document.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; enter(target(e.target), 450); });
+  document.addEventListener('pointerout', e => { if (cur && !cur.contains(e.relatedTarget)) { const nx = e.relatedTarget && target(e.relatedTarget); if (!nx) hide(); } });
+  document.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) enter(target(e.target), 250); });
+  document.addEventListener('focusout', hide);
+  ['pointerdown', 'scroll', 'wheel', 'resize'].forEach(ev => addEventListener(ev, hide, true));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
+}
 
 function renderPokemon() {
   const v = view.pokemon, cur = team[sel];
@@ -333,7 +380,7 @@ function renderPokemon() {
   const val = e => sc === 'dex' ? `#${e.dex}` : ci >= 0 ? e.bs[ci] : bst(e);
   const tile = e => {
     const on = cur && (cur.s === e.id || (e.base && cur.s === e.base && megaOf(cur) === e));
-    return `<button tabindex="-1" class="row${on ? ' on' : ''}${onTeam.has(e.dex) && !on ? ' dim' : ''}" data-pk="${e.id}" title="${esc(pkTip(e))}">
+    return `<button tabindex="-1" class="row${on ? ' on' : ''}${onTeam.has(e.dex) && !on ? ' dim' : ''}" data-pk="${e.id}" data-tip="p:${e.id}">
       <span class="spr s24" style="${sprStyle(e)}"></span><span class="nm">${esc(e.base ? SP[e.base].n : e.n)}${e.base ? `<small class="pr">${esc(e.n.slice(SP[e.base].n.length + 1).replace(/-/g, ' '))}</small>` : ''}</span>
       <span class="tps">${e.t.map(dot).join('')}</span><span class="num">${val(e)}</span><span></span></button>`;
   };
@@ -352,7 +399,7 @@ function renderMoves() {
   const d = v.dir || 1;   // 1 = natural order (A–Z, highest first); -1 = reversed by a second header click
   list.sort((a, b) => d * (keyf(a) - keyf(b)) || (v.sort === 'name' ? d : 1) * a.n.localeCompare(b.n));
   const tile = m => { const p = uses[m.i];
-    return `<button tabindex="-1" class="row${chosen.has(m.id) ? ' on' : ''}${p ? '' : ' unused'}" data-mv="${m.id}" title="${esc(moveTip(m))}">${dot(m.t)}<span class="nm">${esc(m.n)}${m.pr ? `<small class="pr">${m.pr > 0 ? '+' : ''}${m.pr}</small>` : ''}</span>
+    return `<button tabindex="-1" class="row${chosen.has(m.id) ? ' on' : ''}${p ? '' : ' unused'}" data-mv="${m.id}" data-tip="m:${m.id}">${dot(m.t)}<span class="nm">${esc(m.n)}${m.pr ? `<small class="pr">${m.pr > 0 ? '+' : ''}${m.pr}</small>` : ''}</span>
       <span class="ct tyn">${cap(m.t)}</span><span class="ct">${m.c === 't' ? 'Status' : CATN[m.c].slice(0, 4)}</span><span class="num${m.bp ? '' : ' z'}">${m.bp > 0 ? m.bp : m.bp < 0 ? 'var' : '—'}</span><span class="num${m.acc ? '' : ' z'}">${m.acc ? m.acc : '—'}</span></button>`; };
   gridOf('moves').innerHTML = !list.length ? '<div class="none">No moves match.</div>'
     : v.group === 'type' ? groups(grouped(list, m => m.t, TYPES), 'mv', tile, cap)
@@ -369,7 +416,7 @@ function renderItems() {
   const sc = it => uses ? (uses[it.i] || 0) * 1000 + it.u : it.u;
   list.sort((a, b) => (v.sort === 'usage' ? sc(b) - sc(a) : 0) || a.n.localeCompare(b.n));
   const tile = it => { const p = uses ? uses[it.i] : null, h = held.get(it.id);
-    return `<button tabindex="-1" class="row${s.item === it.id ? ' on' : ''}${h != null ? ' dim' : ''}${uses && !p ? ' unused' : ''}" data-it="${it.id}" title="${esc(itemTip(it))}${h != null ? `\n(held by ${SP[team[h].s].n})` : ''}">
+    return `<button tabindex="-1" class="row${s.item === it.id ? ' on' : ''}${h != null ? ' dim' : ''}${uses && !p ? ' unused' : ''}" data-it="${it.id}" data-tip="i:${it.id}"${h != null ? ` data-note="Already held by ${esc(SP[team[h].s].n)} (Item Clause)"` : ''}>
       <span class="ico s28" style="${icoStyle(it)}"></span><span class="nm">${esc(it.n)}${h != null ? `<small class="pr">on ${esc(SP[team[h].s].n)}</small>` : ''}</span></button>`; };
   const order = ['Mega Stone', 'Berry', 'Power Boost', 'Stat Boost', 'Defense', 'Recovery', 'Effect Extend', 'Consumable', 'Other', 'Held'];
   gridOf('items').innerHTML = !list.length ? '<div class="none">No items match.</div>'
@@ -719,6 +766,6 @@ fetch('data/data.json?v=' + (document.documentElement.dataset.ver || '')).then(r
   else { try { const t = JSON.parse(localStorage.getItem('tb-team')); if (Array.isArray(t) && t.length === 6) team = t.map(x => x && SP[x.s] ? x : null); } catch (e) {} }
   sel = Math.max(0, team.findIndex(x => !x)); if (team.every(Boolean)) sel = 0;
   mode = team[sel] ? 'moves' : 'pokemon';
-  setName(teamName); bootTools(); bind(); render();
+  setName(teamName); bootTools(); bind(); initTips(); render();
 });
 })();
