@@ -14,7 +14,7 @@ let D, SP = {}, MV = {}, IT = {}, AB = {}, AL = {};
 let team = [null, null, null, null, null, null];
 let sel = 0, mode = 'pokemon', moveTarget = null;   // mode = which list fills the picker: 'pokemon' | 'moves' | 'items'
 const view = {
-  pokemon: { sort: 'name', group: 'none', type: '', q: '', megas: true, hideTeam: false },
+  pokemon: { sort: 'name', dir: 1, stat: 'bst', group: 'none', type: '', q: '', megas: true, hideTeam: false },
   moves: { sort: 'usage', dir: 1, group: 'none', type: '', q: '', cat: '' },
   items: { sort: 'usage', group: 'none', q: '', stones: false },
 };
@@ -274,7 +274,7 @@ const TYPEOPT = [['', 'All']].concat(TYPES.map(t => [t, t[0].toUpperCase() + t.s
 function bootTools() {
   const q = '<input type="search" class="q" placeholder="Filter (just type)" aria-label="Filter">';
   let v = view.pokemon;
-  $('.ptools', panel('pokemon')).innerHTML = q + sel_('Sort', 'sort', [['name', 'A–Z'], ['usage', 'Usage'], ['dex', 'Dex'], ['bst', 'BST'], ['hp', 'HP'], ['atk', 'Atk'], ['def', 'Def'], ['spa', 'SpA'], ['spd', 'SpD'], ['spe', 'Spe']], v.sort)
+  $('.ptools', panel('pokemon')).innerHTML = q + sel_('Sort', 'sort', [['name', 'A–Z'], ['usage', 'Usage'], ['type', 'Type'], ['dex', 'Dex'], ['bst', 'BST'], ['hp', 'HP'], ['atk', 'Atk'], ['def', 'Def'], ['spa', 'SpA'], ['spd', 'SpD'], ['spe', 'Spe']], v.sort)
     + sel_('Group', 'group', [['none', 'None'], ['type', 'Type']], v.group) + sel_('Type', 'type', TYPEOPT, v.type) + chk('Megas', 'megas', v.megas) + chk('Hide team', 'hideTeam', v.hideTeam);
   v = view.moves;
   $('.ptools', panel('moves')).innerHTML = q + sel_('Sort', 'sort', [['usage', 'Usage'], ['name', 'A–Z'], ['type', 'Type'], ['cat', 'Category'], ['bp', 'Power'], ['acc', 'Accuracy'], ['pr', 'Priority']], v.sort)
@@ -314,10 +314,13 @@ function renderPokemon() {
   const onTeam = new Set(team.filter(Boolean).map(t => SP[t.s].dex));
   const list = D.species.filter(e => (v.megas || !e.base) && matchQ(e.n, v.q) && (!v.type || e.t.includes(v.type)) && (!v.hideTeam || !onTeam.has(e.dex)));
   const si = STATS.indexOf(v.sort);
-  const key = v.sort === 'usage' ? e => -(e.u || 0) : v.sort === 'dex' ? e => e.dex : v.sort === 'bst' ? e => -e.bs.reduce((a, b) => a + b, 0) : si >= 0 ? e => -e.bs[si] : null;
-  list.sort((a, b) => (key ? key(a) - key(b) : 0) || a.n.localeCompare(b.n));
+  const key = v.sort === 'usage' ? e => -(e.u || 0) : v.sort === 'dex' ? e => e.dex : v.sort === 'bst' ? e => -e.bs.reduce((a, b) => a + b, 0)
+    : v.sort === 'type' ? e => TYPES.indexOf(e.t[0]) * 20 + (e.t[1] ? TYPES.indexOf(e.t[1]) + 1 : 0) : si >= 0 ? e => -e.bs[si] : null;
+  const d = v.dir || 1;
+  list.sort((a, b) => (key ? d * (key(a) - key(b)) : 0) || (v.sort === 'name' ? d : 1) * a.n.localeCompare(b.n));
   const bst = e => e.bs.reduce((a, b) => a + b);
-  const val = e => v.sort === 'dex' ? `#${e.dex}` : si >= 0 ? e.bs[si] : bst(e);
+  const sc = pkCol(), ci = STATS.indexOf(sc);
+  const val = e => sc === 'dex' ? `#${e.dex}` : ci >= 0 ? e.bs[ci] : bst(e);
   const tile = e => {
     const on = cur && (cur.s === e.id || (e.base && cur.s === e.base && megaOf(cur) === e));
     return `<button tabindex="-1" class="row${on ? ' on' : ''}${onTeam.has(e.dex) && !on ? ' dim' : ''}" data-pk="${e.id}" title="${esc(pkTip(e))}">
@@ -367,14 +370,20 @@ function renderItems() {
 /* columns are sized to fit the panel exactly; rows stretch to fill its height; extra columns page sideways */
 // all three lists share one column grid (so columns start at the same place); items fit two per column
 const COL = 300, CG = 28, ROWH = 28;
-const PKVAL = { name: 'BST', usage: 'BST', dex: 'Dex', bst: 'BST', hp: 'HP', atk: 'Atk', def: 'Def', spa: 'SpA', spd: 'SpD', spe: 'Spe' };
 // clickable move-table headers: first click sorts by that column, a second click reverses it
-const ASC = new Set(['name', 'type', 'cat']);
-const hs = (label, k, cls, extra) => { const v = view.moves, on = v.sort === k, up = on && ASC.has(k) === ((v.dir || 1) === 1);
+const ASC = new Set(['name', 'type', 'cat', 'dex']);
+const isUp = (v, k) => ASC.has(k) === ((v.dir || 1) === 1);
+const hs = (p, label, k, cls, extra) => { const v = view[p], on = v.sort === k, up = on && isUp(v, k);
   return `<button class="hs ${cls}${on ? ' on' : ''}" data-hsort="${k}" aria-sort="${on ? (up ? 'ascending' : 'descending') : 'none'}" title="${on ? 'Click to reverse' : 'Sort by ' + label}${extra ? '\n' + extra : ''}">${label}${on ? `<i>${up ? '▴' : '▾'}</i>` : ''}</button>`; };
+// the Pokémon list's number column shows the stat being sorted by, or the one picked in its header menu
+const PKCOLS = [['bst', 'BST'], ['hp', 'HP'], ['atk', 'Atk'], ['def', 'Def'], ['spa', 'SpA'], ['spd', 'SpD'], ['spe', 'Spe'], ['dex', 'Dex']];
+const pkCol = () => { const v = view.pokemon; return PKCOLS.some(([k]) => k === v.sort) ? v.sort : v.stat || 'bst'; };
+const pkStatHead = () => { const v = view.pokemon, c = pkCol(), on = v.sort === c, up = on && isUp(v, c), lab = PKCOLS.find(([k]) => k === c)[1];
+  return `<select class="hsel num${on ? ' on' : ''}" data-pkstat aria-label="Stat shown in this column" title="Pick the stat this column shows and sorts by">${opt(PKCOLS, c)}</select>`
+    + `<button class="hs num${on ? ' on' : ''}" data-hsort="${c}" aria-sort="${on ? (up ? 'ascending' : 'descending') : 'none'}" aria-label="Sort by ${lab}" title="${on ? 'Click to reverse' : 'Sort by ' + lab}">${on ? (up ? '▴' : '▾') : '⇅'}</button>`; };
 const HEAD = {
-  pokemon: () => `<span></span><span>Pokémon</span><span>Type</span><span class="num">${PKVAL[view.pokemon.sort]}</span><span></span>`,
-  moves: () => '<span></span>' + hs('Move', 'name', '') + hs('Type', 'type', 'tyn') + hs('Cat', 'cat', '') + hs('BP', 'bp', 'num') + hs('Acc', 'acc', 'num', 'A dash means the move does not check accuracy.'),
+  pokemon: () => '<span></span>' + hs('pokemon', 'Pokémon', 'name', '') + hs('pokemon', 'Type', 'type', '') + pkStatHead(),
+  moves: () => '<span></span>' + hs('moves', 'Move', 'name', '') + hs('moves', 'Type', 'type', 'tyn') + hs('moves', 'Cat', 'cat', '') + hs('moves', 'BP', 'bp', 'num') + hs('moves', 'Acc', 'acc', 'num', 'A dash means the move does not check accuracy.'),
   items: () => '<span></span><span>Item</span>',
 };
 function layout(p) {
@@ -554,8 +563,8 @@ function bind() {
   lists.addEventListener('click', e => {
     const p = e.target.closest('.panel'); if (!p) return;
     const hsb = e.target.closest('[data-hsort]');
-    if (hsb) { const v = view.moves, k = hsb.dataset.hsort; v.dir = v.sort === k ? -(v.dir || 1) : 1; v.sort = k;
-      const sl = $('select[data-k="sort"]', p); if (sl) sl.value = k; rerender('moves'); return; }
+    if (hsb) { const v = view[p.dataset.p], k = hsb.dataset.hsort; v.dir = v.sort === k ? -(v.dir || 1) : 1; v.sort = k;
+      const sl = $('select[data-k="sort"]', p); if (sl) sl.value = k; rerender(p.dataset.p); return; }
     const pg = e.target.closest('[data-pg]');
     if (pg) return flip(p.dataset.p, isNaN(+pg.dataset.pg) ? pg.dataset.pg : +pg.dataset.pg);
     const md = e.target.closest('[data-mode]');
@@ -577,6 +586,8 @@ function bind() {
   });
   const rerender = p => { gridOf(p).scrollLeft = 0; RENDER[p](); };
   lists.addEventListener('change', e => {
+    if (e.target.dataset.pkstat != null) { const v = view.pokemon, c = e.target.value; v.stat = c; v.sort = c; v.dir = 1;
+      const sl = $('select[data-k="sort"]', panel('pokemon')); if (sl) sl.value = c; rerender('pokemon'); return; }
     const p = e.target.closest('.panel'), k = e.target.dataset.k; if (!p || !k) return;
     view[p.dataset.p][k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; if (k === 'sort') view[p.dataset.p].dir = 1; rerender(p.dataset.p);
   });
