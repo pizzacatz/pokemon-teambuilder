@@ -194,10 +194,10 @@ function renderTeam() {
     return `<div class="${cls}" data-slot="${i}" tabindex="0" aria-label="Slot ${i + 1}: ${esc(SP[s.s].n)}" title="${esc(tip)}">
       <div class="ctop"><div class="cid"><button class="cspr" data-chg="${i}" title="Change Pokémon"><span class="spr s52" style="${sprStyle(e)}"></span></button>
         <div class="cinfo"><span class="cname">${esc(SP[s.s].n)}${mega ? ' <small>Mega</small>' : ''}</span><span class="tys">${e.t.map(ty).join('')}</span>
-        <button class="cline${i === sel && mode === 'items' ? ' target' : ''}" data-go="items" title="Show all items">${it ? `<span class="ico s16" style="${icoStyle(it)}"></span><span>${esc(it.n)}</span>` : '<em>No item</em>'}<span class="aff">${ic('right')}</span></button>
-        <button class="cline" data-abn title="${SP[s.s].ab.length > 1 ? 'Click for the next ability: ' + SP[s.s].ab.map(a => D.abilities[a].n).join(' → ') : 'Its only ability'}${s.ab && AB[s.ab] ? '\n' + esc(AB[s.ab].d) : ''}"><span>${s.ab && AB[s.ab] ? esc(AB[s.ab].n) : '<em>No ability</em>'}</span>${SP[s.s].ab.length > 1 ? `<span class="aff">${ic('cycle')}</span>` : ''}</button></div></div>
+        <button class="cline${i === sel && mode === 'items' ? ' target' : ''}" data-go="items" title="${it ? esc(itemTip(it)) + '\n\n' : ''}Click to show all items">${it ? `<span class="ico s16" style="${icoStyle(it)}"></span><span>${esc(it.n)}</span>` : '<em>No item</em>'}<span class="aff">${ic('right')}</span></button>
+        <button class="cline" data-abn title="${s.ab && AB[s.ab] ? esc(abTip(AB[s.ab])) + '\n\n' : ''}${SP[s.s].ab.length > 1 ? 'Click for the next ability: ' + SP[s.s].ab.map(a => D.abilities[a].n).join(' → ') : 'Its only ability'}"><span>${s.ab && AB[s.ab] ? esc(AB[s.ab].n) : '<em>No ability</em>'}</span>${SP[s.s].ab.length > 1 ? `<span class="aff">${ic('cycle')}</span>` : ''}</button></div></div>
       <div class="cmoves">${s.moves.map((m, k) => { const mv = m && MV[m];
-        return `<button class="cm${i === sel && mode === 'moves' && k === moveTarget ? ' target' : ''}${mv ? '' : ' blank'}" data-cm="${k}" title="${mv ? 'Click, then pick a move to replace this one. Right-click to clear.' : 'Empty move slot'}">${mv ? dot(mv.t) + `<span>${esc(mv.n)}</span>` : `<span>Move ${k + 1}</span>`}</button>`; }).join('')}</div></div>
+        return `<button class="cm${i === sel && mode === 'moves' && k === moveTarget ? ' target' : ''}${mv ? '' : ' blank'}" data-cm="${k}" title="${mv ? esc(moveTip(mv)) + '\n\nClick, then pick a move to replace this one. Right-click to clear.' : 'Empty move slot'}">${mv ? dot(mv.t) + `<span>${esc(mv.n)}</span>` : `<span>Move ${k + 1}</span>`}</button>`; }).join('')}</div></div>
       <div class="cfoot"><b>${esc(s.nat)}</b><span>${STATS.map((k, j) => `<span class="${tone(e.bs, s.sp, s.nat, j)}">${statVal(e.bs, s.sp, s.nat, j)}</span>`).join(' / ')}</span><span class="st ${st[0]}" title="${esc(st[1])}" role="img" aria-label="${esc(st[1])}">${ic(st[0] === 'ok' ? 'check' : 'warn')}</span></div>
       <button class="cx" data-del="${i}" title="Remove" aria-label="Remove">${ic('x')}</button></div>`;
   }).join('');
@@ -293,6 +293,21 @@ function grouped(list, keyFn, order) {
 const matchQ = (n, q) => !q || toid(n).includes(toid(q));
 const groups = (gs, cls, tile, label) => gs.map(([k, l]) => `<div class="grp"><h4>${label(k)} · ${l.length}</h4><div class="tiles ${cls}">${l.map(tile).join('')}</div></div>`).join('');
 const cap = s => s[0].toUpperCase() + s.slice(1);
+/* tooltips: plain text, escaped once where they go into title="" */
+const TGN = { normal: 'One adjacent Pokémon', any: 'Any one Pokémon', adjacentFoe: 'One adjacent foe', adjacentAlly: 'One adjacent ally',
+  adjacentAllyOrSelf: 'User or an adjacent ally', self: 'User', allAdjacentFoes: 'Both adjacent foes (spread)', allAdjacent: 'All adjacent Pokémon (spread)',
+  all: 'Whole field', allySide: "User's side", foeSide: "Foes' side", allies: 'User and allies', allyTeam: "User's team",
+  randomNormal: 'A random adjacent foe', scripted: 'Depends on the last hit taken' };
+const FLAGN = { contact: 'Contact', sound: 'Sound', punch: 'Punch', bite: 'Bite', slicing: 'Slicing', pulse: 'Pulse', bullet: 'Ball/bomb', wind: 'Wind', powder: 'Powder', heal: 'Healing', dance: 'Dance', charge: 'Charges first', recharge: 'Must recharge' };
+const moveTip = m => [m.n,
+  [cap(m.t), CATN[m.c], m.c === 't' ? '' : m.bp > 0 ? `${m.bp} BP` : 'Variable BP', m.acc ? `${m.acc}% accuracy` : 'Never misses', `Priority ${m.pr > 0 ? '+' : ''}${m.pr}`].filter(Boolean).join(' · '),
+  m.d,
+  [TGN[m.tg] && 'Target: ' + TGN[m.tg], ...(m.f || []).map(f => FLAGN[f]).filter(Boolean)].filter(Boolean).join(' · ')].filter(Boolean).join('\n');
+const pkTip = e => [e.n, e.t.map(cap).join(' / '),
+  'Abilities: ' + (e.ab || []).map(a => D.abilities[a].n).join(', '),
+  SLAB.map((l, i) => `${l} ${e.bs[i]}`).join(' · ') + ` · BST ${e.bs.reduce((a, b) => a + b, 0)}`].join('\n');
+const itemTip = it => `${it.n} (${it.cat})\n${it.d}`;
+const abTip = a => `${a.n}\n${a.d}`;
 
 function renderPokemon() {
   const v = view.pokemon, cur = team[sel];
@@ -305,7 +320,7 @@ function renderPokemon() {
   const val = e => v.sort === 'dex' ? `#${e.dex}` : si >= 0 ? e.bs[si] : bst(e);
   const tile = e => {
     const on = cur && (cur.s === e.id || (e.base && cur.s === e.base && megaOf(cur) === e));
-    return `<button tabindex="-1" class="row${on ? ' on' : ''}${onTeam.has(e.dex) && !on ? ' dim' : ''}" data-pk="${e.id}" title="${esc(e.n)} — ${e.t.join('/')} — ${e.bs.join('/')}">
+    return `<button tabindex="-1" class="row${on ? ' on' : ''}${onTeam.has(e.dex) && !on ? ' dim' : ''}" data-pk="${e.id}" title="${esc(pkTip(e))}">
       <span class="spr s24" style="${sprStyle(e)}"></span><span class="nm">${esc(e.base ? SP[e.base].n : e.n)}${e.base ? `<small class="pr">${esc(e.n.slice(SP[e.base].n.length + 1).replace(/-/g, ' '))}</small>` : ''}</span>
       <span class="tps">${e.t.map(dot).join('')}</span><span class="num">${val(e)}</span><span></span></button>`;
   };
@@ -322,7 +337,7 @@ function renderMoves() {
   const keyf = { usage: m => -(uses[m.i] || 0), name: () => 0, bp: m => -(m.bp < 0 ? 0.5 : m.bp), acc: m => -(m.acc || 101), pr: m => -m.pr }[v.sort] || (() => 0);
   list.sort((a, b) => keyf(a) - keyf(b) || a.n.localeCompare(b.n));
   const tile = m => { const p = uses[m.i];
-    return `<button tabindex="-1" class="row${chosen.has(m.id) ? ' on' : ''}${p ? '' : ' unused'}" data-mv="${m.id}" title="${cap(m.t)} · ${CATN[m.c]}${m.acc ? '' : ' · no accuracy check'}\n${esc(m.d)}">${dot(m.t)}<span class="nm">${esc(m.n)}${m.pr ? `<small class="pr">${m.pr > 0 ? '+' : ''}${m.pr}</small>` : ''}</span>
+    return `<button tabindex="-1" class="row${chosen.has(m.id) ? ' on' : ''}${p ? '' : ' unused'}" data-mv="${m.id}" title="${esc(moveTip(m))}">${dot(m.t)}<span class="nm">${esc(m.n)}${m.pr ? `<small class="pr">${m.pr > 0 ? '+' : ''}${m.pr}</small>` : ''}</span>
       <span class="ct tyn">${cap(m.t)}</span><span class="ct">${m.c === 't' ? 'Status' : CATN[m.c].slice(0, 4)}</span><span class="num${m.bp ? '' : ' z'}">${m.bp > 0 ? m.bp : m.bp < 0 ? 'var' : '—'}</span><span class="num${m.acc ? '' : ' z'}">${m.acc ? m.acc : '—'}</span></button>`; };
   gridOf('moves').innerHTML = !list.length ? '<div class="none">No moves match.</div>'
     : v.group === 'type' ? groups(grouped(list, m => m.t, TYPES), 'mv', tile, cap)
@@ -339,7 +354,7 @@ function renderItems() {
   const sc = it => uses ? (uses[it.i] || 0) * 1000 + it.u : it.u;
   list.sort((a, b) => (v.sort === 'usage' ? sc(b) - sc(a) : 0) || a.n.localeCompare(b.n));
   const tile = it => { const p = uses ? uses[it.i] : null, h = held.get(it.id);
-    return `<button tabindex="-1" class="row${s.item === it.id ? ' on' : ''}${h != null ? ' dim' : ''}${uses && !p ? ' unused' : ''}" data-it="${it.id}" title="${esc(it.d)}${h != null ? `\n(held by ${SP[team[h].s].n})` : ''}">
+    return `<button tabindex="-1" class="row${s.item === it.id ? ' on' : ''}${h != null ? ' dim' : ''}${uses && !p ? ' unused' : ''}" data-it="${it.id}" title="${esc(itemTip(it))}${h != null ? `\n(held by ${SP[team[h].s].n})` : ''}">
       <span class="ico s28" style="${icoStyle(it)}"></span><span class="nm">${esc(it.n)}${h != null ? `<small class="pr">on ${esc(SP[team[h].s].n)}</small>` : ''}</span></button>`; };
   const order = ['Mega Stone', 'Berry', 'Power Boost', 'Stat Boost', 'Defense', 'Recovery', 'Effect Extend', 'Consumable', 'Other', 'Held'];
   gridOf('items').innerHTML = !list.length ? '<div class="none">No items match.</div>'
