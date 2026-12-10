@@ -18,6 +18,7 @@ const view = {
   moves: { sort: 'usage', dir: 1, group: 'none', type: '', q: '', cat: '' },
   items: { sort: 'usage', group: 'none', q: '', stones: false },
 };
+const VIEW0 = JSON.parse(JSON.stringify(view));   // defaults the Clear button returns to
 
 /* ---------- data helpers ---------- */
 const cell = e => (!e || e.sp < 0) ? '' : `--x:${e.sp % D.cols};--y:${Math.floor(e.sp / D.cols)}`;
@@ -283,6 +284,15 @@ function bootTools() {
   v = view.items;
   $('.ptools', panel('items')).innerHTML = q.replace('Filter (just type)', 'Filter') + sel_('Sort', 'sort', [['usage', 'Usage'], ['name', 'A–Z']], v.sort)
     + sel_('Group', 'group', [['none', 'None'], ['cat', 'Category']], v.group) + chk('All Mega Stones', 'stones', v.stones);
+  for (const p of ['pokemon', 'moves', 'items']) { $('.ptools', panel(p)).insertAdjacentHTML('beforeend', `<button class="clr" data-clear title="Clear the filter and reset sort, group and options to their defaults">${ic('x')}Clear</button>`); syncClear(p); }
+}
+const isDefault = p => JSON.stringify(view[p]) === JSON.stringify(VIEW0[p]);
+const syncClear = p => { const b = $('[data-clear]', panel(p)); if (b) b.disabled = isDefault(p); };
+function clearView(p) {
+  view[p] = JSON.parse(JSON.stringify(VIEW0[p]));
+  const t = $('.ptools', panel(p));
+  t.querySelectorAll('[data-k]').forEach(el => { if (el.type === 'checkbox') el.checked = !!view[p][el.dataset.k]; else el.value = view[p][el.dataset.k]; });
+  $('.q', t).value = '';
 }
 function grouped(list, keyFn, order) {
   const g = new Map();
@@ -562,6 +572,7 @@ function bind() {
   const lists = $('#lists');
   lists.addEventListener('click', e => {
     const p = e.target.closest('.panel'); if (!p) return;
+    if (e.target.closest('[data-clear]')) { clearView(p.dataset.p); rerender(p.dataset.p); $('.q', p).focus(); return; }
     const hsb = e.target.closest('[data-hsort]');
     if (hsb) { const v = view[p.dataset.p], k = hsb.dataset.hsort; v.dir = v.sort === k ? -(v.dir || 1) : 1; v.sort = k;
       const sl = $('select[data-k="sort"]', p); if (sl) sl.value = k; rerender(p.dataset.p); return; }
@@ -584,7 +595,7 @@ function bind() {
     const to = rows[rows.indexOf(r) + (d === 'c' ? (e.key === 'ArrowRight' ? per : -per) : d)];
     e.preventDefault(); if (to) to.focus();
   });
-  const rerender = p => { gridOf(p).scrollLeft = 0; RENDER[p](); };
+  const rerender = p => { gridOf(p).scrollLeft = 0; RENDER[p](); syncClear(p); };
   lists.addEventListener('change', e => {
     if (e.target.dataset.pkstat != null) { const v = view.pokemon, c = e.target.value; v.stat = c; v.sort = c; v.dir = 1;
       const sl = $('select[data-k="sort"]', panel('pokemon')); if (sl) sl.value = c; rerender('pokemon'); return; }

@@ -40,9 +40,9 @@ input, select, textarea { font: inherit; color: var(--text); background: var(--i
 /* atlas sprites: --x/--y = cell, --d = display size; atlas is 32 cells wide */
 .spr, .ico { display: inline-block; width: var(--d); height: var(--d); flex: none; background-repeat: no-repeat; background-size: calc(32 * var(--d)) auto;
   background-position: calc(var(--x, -99) * var(--d) * -1) calc(var(--y, 0) * var(--d) * -1); }
-.spr { --d: 56px; background-image: url(img/species.webp?v=26); }
+.spr { --d: 56px; background-image: url(img/species.webp?v=27); }
 .spr.s52 { --d: 52px; }
-.ico { --d: 40px; background-image: url(img/items.webp?v=26); }
+.ico { --d: 40px; background-image: url(img/items.webp?v=27); }
 .ico.s28 { --d: 24px; } .ico.s16 { --d: 16px; }
 .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px rgb(255 255 255 / .28); }
 [data-theme="light"] .dot { box-shadow: 0 0 0 1px rgb(0 0 0 / .18); }
@@ -116,6 +116,10 @@ body.dragging-slot, body.dragging-slot * { cursor: grabbing !important; user-sel
 .sub { color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ptools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-bottom: 8px; flex: none; }
 .ptools .q { flex: 1 1 90px; min-width: 90px; max-width: 160px; width: 90px; }
+.clr { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; color: var(--muted); border: 1px solid var(--border); border-radius: 6px; white-space: nowrap; }
+.clr:hover:not(:disabled) { color: var(--text); background: var(--hover); }
+.clr:disabled { opacity: .35; cursor: default; }
+.clr svg { width: 12px; height: 12px; }
 .pick { display: inline-flex; align-items: center; background: var(--inset); border-radius: 6px; padding-left: 8px; color: var(--dim); }
 .pick select { background: transparent; padding: 6px 4px; cursor: pointer; }
 .pick select option { background: var(--panel-bg); color: var(--text); }
