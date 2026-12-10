@@ -228,6 +228,14 @@ function renderDock() {
   el.innerHTML = h + '</div>' + (iss.length ? `<div class="issues">${iss.map(x => `<div>${ic('warn')} ${esc(x)}</div>`).join('')}</div>` : '')
     + `<div class="lab"><span>Showdown paste</span><button class="lnk" data-copyset title="Copy this Pokémon only">Copy</button></div><pre class="setpaste" id="setpaste">${esc(slotPaste(s))}</pre>`;
 }
+// after a stat-point edit: update issues and the paste in place, so the box the user clicked next is not rebuilt under them
+function refreshDockText() {
+  const s = team[sel]; if (!s) return;
+  updateStatsDom();
+  const iss = issues(sel), old = $('#dock .issues');
+  const html = iss.length ? `<div class="issues">${iss.map(x => `<div>${ic('warn')} ${esc(x)}</div>`).join('')}</div>` : '';
+  if (old) old.outerHTML = html; else if (html) $('#dock [data-copyset]').closest('.lab').insertAdjacentHTML('beforebegin', html);
+}
 function updateStatsDom() {
   const s = team[sel]; if (!s) return;
   const bs = shown(s).bs, tot = spTotal(s.sp);
@@ -357,13 +365,19 @@ function initTips() {
       if (t2 && !el.getAttribute('aria-label') && !el.textContent.trim()) el.setAttribute('aria-label', t2); }
     return el; };
   const enter = (el, delay) => { if (el === cur) return; clearTimeout(timer); cur = el; if (!el) return hide();
-    if (!box.hidden) show(el); else timer = setTimeout(() => cur === el && show(el), delay); };
-  document.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; enter(target(e.target), 450); });
+    if (!delay || !box.hidden) show(el); else timer = setTimeout(() => cur === el && show(el), delay); };
+  document.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; enter(target(e.target), 0); });
   document.addEventListener('pointerout', e => { if (cur && !cur.contains(e.relatedTarget)) { const nx = e.relatedTarget && target(e.relatedTarget); if (!nx) hide(); } });
-  document.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) enter(target(e.target), 250); });
+  document.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) enter(target(e.target), 0); });
   document.addEventListener('focusout', hide);
   ['pointerdown', 'scroll', 'wheel', 'resize'].forEach(ev => addEventListener(ev, hide, true));
   document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
+}
+// stat-point boxes: focusing one (click or Tab) selects its number so typing replaces it
+function initSelectOnFocus() {
+  let fresh = null;
+  document.addEventListener('focusin', e => { if (e.target.matches('input[data-spn]')) { fresh = e.target; e.target.select(); } });
+  document.addEventListener('mouseup', e => { if (e.target === fresh) { e.preventDefault(); } fresh = null; });   // keep the click from dropping the selection
 }
 
 function renderPokemon() {
@@ -704,7 +718,7 @@ function bind() {
     s.sp[k] = Math.max(0, v);
     updateStatsDom();
   });
-  dock.addEventListener('change', e => { if (e.target.dataset.natsel != null && team[sel] && AL[e.target.value]) { snap(); team[sel].nat = e.target.value; renderTeam(); renderDock(); save(); return; } if (e.target.dataset.sp != null || e.target.dataset.spn != null) { renderTeam(); renderDock(); save(); } });
+  dock.addEventListener('change', e => { if (e.target.dataset.natsel != null && team[sel] && AL[e.target.value]) { snap(); team[sel].nat = e.target.value; renderTeam(); renderDock(); save(); return; } if (e.target.dataset.sp != null || e.target.dataset.spn != null) { renderTeam(); refreshDockText(); save(); } });
 
   // keyboard: 1-6 select a slot, typing filters, PageUp/PageDown/Home/End turn pages
   document.addEventListener('keydown', e => {
@@ -766,6 +780,6 @@ fetch('data/data.json?v=' + (document.documentElement.dataset.ver || '')).then(r
   else { try { const t = JSON.parse(localStorage.getItem('tb-team')); if (Array.isArray(t) && t.length === 6) team = t.map(x => x && SP[x.s] ? x : null); } catch (e) {} }
   sel = Math.max(0, team.findIndex(x => !x)); if (team.every(Boolean)) sel = 0;
   mode = team[sel] ? 'moves' : 'pokemon';
-  setName(teamName); bootTools(); bind(); initTips(); render();
+  setName(teamName); bootTools(); bind(); initTips(); initSelectOnFocus(); render();
 });
 })();
