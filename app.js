@@ -15,7 +15,7 @@ let team = [null, null, null, null, null, null];
 let sel = 0, mode = 'pokemon', moveTarget = null;   // mode = which list fills the picker: 'pokemon' | 'moves' | 'items'
 const view = {
   pokemon: { sort: 'name', group: 'none', type: '', q: '', megas: true, hideTeam: false },
-  moves: { sort: 'usage', group: 'none', type: '', q: '', cat: '' },
+  moves: { sort: 'usage', dir: 1, group: 'none', type: '', q: '', cat: '' },
   items: { sort: 'usage', group: 'none', q: '', stones: false },
 };
 
@@ -277,7 +277,7 @@ function bootTools() {
   $('.ptools', panel('pokemon')).innerHTML = q + sel_('Sort', 'sort', [['name', 'A–Z'], ['usage', 'Usage'], ['dex', 'Dex'], ['bst', 'BST'], ['hp', 'HP'], ['atk', 'Atk'], ['def', 'Def'], ['spa', 'SpA'], ['spd', 'SpD'], ['spe', 'Spe']], v.sort)
     + sel_('Group', 'group', [['none', 'None'], ['type', 'Type']], v.group) + sel_('Type', 'type', TYPEOPT, v.type) + chk('Megas', 'megas', v.megas) + chk('Hide team', 'hideTeam', v.hideTeam);
   v = view.moves;
-  $('.ptools', panel('moves')).innerHTML = q + sel_('Sort', 'sort', [['usage', 'Usage'], ['name', 'A–Z'], ['bp', 'Power'], ['acc', 'Accuracy'], ['pr', 'Priority']], v.sort)
+  $('.ptools', panel('moves')).innerHTML = q + sel_('Sort', 'sort', [['usage', 'Usage'], ['name', 'A–Z'], ['type', 'Type'], ['cat', 'Category'], ['bp', 'Power'], ['acc', 'Accuracy'], ['pr', 'Priority']], v.sort)
     + sel_('Group', 'group', [['none', 'None'], ['type', 'Type'], ['cat', 'Category']], v.group)
     + sel_('Category', 'cat', [['', 'All'], ['p', 'Physical'], ['s', 'Special'], ['t', 'Status']], v.cat) + sel_('Type', 'type', TYPEOPT, v.type);
   v = view.items;
@@ -334,8 +334,10 @@ function renderMoves() {
   const u = usageOf(s), uses = Object.fromEntries((u.um || []).map(([m, p]) => [m, p]));
   const chosen = new Set(s.moves.filter(Boolean));
   const list = SP[s.s].ls.map(i => D.moves[i]).filter(m => matchQ(m.n, v.q) && (!v.type || v.type === m.t) && (!v.cat || m.c === v.cat));
-  const keyf = { usage: m => -(uses[m.i] || 0), name: () => 0, bp: m => -(m.bp < 0 ? 0.5 : m.bp), acc: m => -(m.acc || 101), pr: m => -m.pr }[v.sort] || (() => 0);
-  list.sort((a, b) => keyf(a) - keyf(b) || a.n.localeCompare(b.n));
+  const keyf = { usage: m => -(uses[m.i] || 0), name: () => 0, type: m => TYPES.indexOf(m.t), cat: m => 'pst'.indexOf(m.c),
+    bp: m => -(m.bp < 0 ? 0.5 : m.bp), acc: m => -(m.acc || 101), pr: m => -m.pr }[v.sort] || (() => 0);
+  const d = v.dir || 1;   // 1 = natural order (A–Z, highest first); -1 = reversed by a second header click
+  list.sort((a, b) => d * (keyf(a) - keyf(b)) || (v.sort === 'name' ? d : 1) * a.n.localeCompare(b.n));
   const tile = m => { const p = uses[m.i];
     return `<button tabindex="-1" class="row${chosen.has(m.id) ? ' on' : ''}${p ? '' : ' unused'}" data-mv="${m.id}" title="${esc(moveTip(m))}">${dot(m.t)}<span class="nm">${esc(m.n)}${m.pr ? `<small class="pr">${m.pr > 0 ? '+' : ''}${m.pr}</small>` : ''}</span>
       <span class="ct tyn">${cap(m.t)}</span><span class="ct">${m.c === 't' ? 'Status' : CATN[m.c].slice(0, 4)}</span><span class="num${m.bp ? '' : ' z'}">${m.bp > 0 ? m.bp : m.bp < 0 ? 'var' : '—'}</span><span class="num${m.acc ? '' : ' z'}">${m.acc ? m.acc : '—'}</span></button>`; };
@@ -366,9 +368,13 @@ function renderItems() {
 // all three lists share one column grid (so columns start at the same place); items fit two per column
 const COL = 300, CG = 28, ROWH = 28;
 const PKVAL = { name: 'BST', usage: 'BST', dex: 'Dex', bst: 'BST', hp: 'HP', atk: 'Atk', def: 'Def', spa: 'SpA', spd: 'SpD', spe: 'Spe' };
+// clickable move-table headers: first click sorts by that column, a second click reverses it
+const ASC = new Set(['name', 'type', 'cat']);
+const hs = (label, k, cls, extra) => { const v = view.moves, on = v.sort === k, up = on && ASC.has(k) === ((v.dir || 1) === 1);
+  return `<button class="hs ${cls}${on ? ' on' : ''}" data-hsort="${k}" aria-sort="${on ? (up ? 'ascending' : 'descending') : 'none'}" title="${on ? 'Click to reverse' : 'Sort by ' + label}${extra ? '\n' + extra : ''}">${label}${on ? `<i>${up ? '▴' : '▾'}</i>` : ''}</button>`; };
 const HEAD = {
   pokemon: () => `<span></span><span>Pokémon</span><span>Type</span><span class="num">${PKVAL[view.pokemon.sort]}</span><span></span>`,
-  moves: () => '<span></span><span>Move</span><span class="tyn">Type</span><span>Cat</span><span class="num">BP</span><span class="num" title="A dash means the move does not check accuracy">Acc</span>',
+  moves: () => '<span></span>' + hs('Move', 'name', '') + hs('Type', 'type', 'tyn') + hs('Cat', 'cat', '') + hs('BP', 'bp', 'num') + hs('Acc', 'acc', 'num', 'A dash means the move does not check accuracy.'),
   items: () => '<span></span><span>Item</span>',
 };
 function layout(p) {
@@ -547,6 +553,9 @@ function bind() {
   const lists = $('#lists');
   lists.addEventListener('click', e => {
     const p = e.target.closest('.panel'); if (!p) return;
+    const hsb = e.target.closest('[data-hsort]');
+    if (hsb) { const v = view.moves, k = hsb.dataset.hsort; v.dir = v.sort === k ? -(v.dir || 1) : 1; v.sort = k;
+      const sl = $('select[data-k="sort"]', p); if (sl) sl.value = k; rerender('moves'); return; }
     const pg = e.target.closest('[data-pg]');
     if (pg) return flip(p.dataset.p, isNaN(+pg.dataset.pg) ? pg.dataset.pg : +pg.dataset.pg);
     const md = e.target.closest('[data-mode]');
@@ -569,7 +578,7 @@ function bind() {
   const rerender = p => { gridOf(p).scrollLeft = 0; RENDER[p](); };
   lists.addEventListener('change', e => {
     const p = e.target.closest('.panel'), k = e.target.dataset.k; if (!p || !k) return;
-    view[p.dataset.p][k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; rerender(p.dataset.p);
+    view[p.dataset.p][k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; if (k === 'sort') view[p.dataset.p].dir = 1; rerender(p.dataset.p);
   });
   lists.addEventListener('input', e => {
     if (!e.target.classList.contains('q')) return;
