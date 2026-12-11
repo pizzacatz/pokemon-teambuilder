@@ -212,7 +212,27 @@ function renderDock() {
   const base = SP[s.s], e = shown(s), u = usageOf(s), bs = e.bs, al = AL[s.nat], up = al && al[1], dn = al && al[2], tot = spTotal(s.sp);
   const iss = issues(sel);
   const natOpt = D.aligns.map(([n, r, l]) => `<option value="${n}"${n === s.nat ? ' selected' : ''}>${n}${r ? ` (+${SLAB[STATS.indexOf(r)]} −${SLAB[STATS.indexOf(l)]})` : ' (neutral)'}</option>`).join('');
+  // ability: a menu when the species has more than one, otherwise shown as fixed text
+  const abs = base.ab.map(a => D.abilities[a]), curAb = s.ab && AB[s.ab], megaAb = e !== base && e.ab && e.ab.length ? D.abilities[e.ab[0]] : null;
+  const abHtml = abs.length > 1
+    ? `<label class="pick wide"><select data-absel aria-label="Ability">${abs.map(a => `<option value="${a.id}"${a.id === s.ab ? ' selected' : ''}>${esc(a.n)}</option>`).join('')}</select></label>`
+    : `<div class="fixed">${curAb ? esc(curAb.n) : '<em>No ability</em>'}</div>`;
+  // item: suggested items for this Pokémon first, then every category; only Mega Stones that fit (plus the held one)
+  const heldBy = new Map(team.map((t, j) => t && j !== sel && t.item ? [t.item, SP[t.s].n] : null).filter(Boolean));
+  const itOpt = it => `<option value="${it.id}"${it.id === s.item ? ' selected' : ''}>${esc(it.n)}${heldBy.has(it.id) ? ` (on ${esc(heldBy.get(it.id))})` : ''}</option>`;
+  const okIt = it => it.cat !== 'Mega Stone' || stoneFits(it, base.id) || it.id === s.item;
+  const sugg = (u.ui || []).map(([i]) => D.items[i]).filter(okIt).slice(0, 8);
+  const cats = ['Mega Stone', 'Berry', 'Power Boost', 'Stat Boost', 'Defense', 'Recovery', 'Effect Extend', 'Consumable', 'Other', 'Held'];
+  const byCat = cats.map(c => [c, D.items.filter(it => it.cat === c && okIt(it)).sort((a, b) => a.n.localeCompare(b.n))]).filter(([, l]) => l.length);
+  const itHtml = `<label class="pick wide"><select data-itsel aria-label="Item"><option value="">(No item)</option>`
+    + (sugg.length ? `<optgroup label="Common on ${esc(base.n)}">${sugg.map(itOpt).join('')}</optgroup>` : '')
+    + byCat.map(([c, l]) => `<optgroup label="${esc(c)}">${l.map(itOpt).join('')}</optgroup>`).join('') + '</select></label>';
+  const curIt = s.item && IT[s.item];
   let h = `<h2 class="dname">${esc(base.n)}</h2>
+    <div class="lab"><span>Ability</span></div>${abHtml}
+    ${curAb ? `<p class="ddesc">${esc(curAb.d)}</p>` : ''}${megaAb && megaAb.id !== s.ab ? `<p class="ddesc">After Mega Evolving: <b>${esc(megaAb.n)}</b> — ${esc(megaAb.d)}</p>` : ''}
+    <div class="lab"><span>Item</span></div>${itHtml}
+    ${curIt ? `<p class="ddesc">${esc(curIt.d)}</p>` : ''}${curIt && heldBy.has(curIt.id) ? `<p class="ddesc warnt">Item Clause: ${esc(heldBy.get(curIt.id))} already holds this.</p>` : ''}
     <div class="lab"><span>Stat Alignment</span></div><label class="pick wide"><select data-natsel aria-label="Stat Alignment">${natOpt}</select></label>
     <div class="lab"><span>Stat Points</span><span class="sptotal${tot > SP_TOTAL ? ' over' : ''}" id="sptot">${tot} / ${SP_TOTAL} SP</span></div><div class="sgrid">`;
   STATS.forEach((k, i) => {
@@ -717,6 +737,11 @@ function bind() {
     v = Math.min(v, SP_TOTAL - (spTotal(s.sp) - s.sp[k]));
     s.sp[k] = Math.max(0, v);
     updateStatsDom();
+  });
+  dock.addEventListener('change', e => {
+    const s = team[sel];
+    if (s && e.target.dataset.absel != null) { snap(); s.ab = e.target.value; renderTeam(); renderDock(); save(); return; }
+    if (s && e.target.dataset.itsel != null) { snap(); s.item = e.target.value || null; renderTeam(); if (mode === 'items') keepScroll('items', renderItems); renderDock(); save(); return; }
   });
   dock.addEventListener('change', e => { if (e.target.dataset.natsel != null && team[sel] && AL[e.target.value]) { snap(); team[sel].nat = e.target.value; renderTeam(); renderDock(); save(); return; } if (e.target.dataset.sp != null || e.target.dataset.spn != null) { renderTeam(); refreshDockText(); save(); } });
 
